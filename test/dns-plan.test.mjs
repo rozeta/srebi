@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {inspectZone,publishNew} from '../selfhost/cloud/dns-plan.mjs';
+import {tmpdir} from 'node:os';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+test('setup only creates missing verified TXT records, stops on drift or conflicts',async t=>{
+ const root=mkdtempSync(join(tmpdir(),'postroom-setup-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+ const domain='mail.test',zone='1'.repeat(32);
+ const dns={resolveMx:async()=>[{exchange:'mx.mail.test'}],resolveTxt:async n=>n.startsWith('_dmarc.')?[['v=DMARC1; p=reject']]:n===domain?[['v=spf1 -all']]:[],resolveCname:async()=>[]};
+ const challenge='postroom-'+crypto.randomUUID();
+ const claim=await inspectZone({root,domain,dns,challenge});assert.equal(claim.actions[0].content,challenge);
+ const plan=await inspectZone({root,domain,dns,verified:true,create:true});
+ assert.equal(plan.actions[1].state,'preserve');assert.equal(plan.spf[0],'v=spf1 -all');
+ const writes=[];
+ const api=async(p,b)=>{if(b){writes.push(...b.posts);return b}return p.includes('?')?[]:{name:domain,status:'active'}};
+ await assert.rejects(publishNew(plan,claim.review,zone,api));
+ await assert.rejects(publishNew(plan,plan.review,zone,(p,b)=>p.includes('?')?[{type:'TXT'}]:api(p,b)));
+ assert(!writes.length);assert.equal(await publishNew(plan,plan.review,zone,api),1);
+ assert.equal(writes[0].type,'TXT');assert(writes[0].name.includes('._domainkey.'));
+});

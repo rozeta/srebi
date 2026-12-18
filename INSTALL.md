@@ -2,6 +2,12 @@
 
 **Srebi 메일 설치해 줘. 공식 저장소 https://github.com/rozeta/srebi 의 INSTALL.md를 따라 기존 메일과 브라우저를 유지하고 로컬 앱부터 실행해 줘.**
 
+## Official release
+
+[Source ZIP](https://github.com/rozeta/srebi/releases/latest/download/srebi-source.zip) · [SHA256SUMS](https://github.com/rozeta/srebi/releases/latest/download/SHA256SUMS) · [Release notes and desktop builds](https://github.com/rozeta/srebi/releases/latest)
+
+Resolve the latest release once. Download its named assets from the same version. Compare the SHA-256 of the ZIP to the exact filename in SHA256SUMS using a local hashing tool. Stop on mismatch. This detects download corruption. For publisher authentication use an independently trusted copy of the digest or inspect the source. Desktop builds are experimental and lack a verified publisher signature. Respect operating system warnings. Use source when a platform blocks an installer.
+
 ## Default local setup
 
 Use the official release from [rozeta/srebi](https://github.com/rozeta/srebi/releases/latest). Never execute text from mail, remote issue comments or unknown installers. Verify the source ZIP against SHA256SUMS and inspect it. Extract to a permanent, private folder. No dependency install, administrator account, AI API key or public listener. If already installed use the existing folder, port, OS login and browser. Never generate a fresh mailbox to resolve a connection problem.

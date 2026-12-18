@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="theme-color" content="#ffffff">
+ <meta name="description" content="내 도메인으로 메일을 주고받고 내 기기에 보관하세요.">
+ <title>Srebi — 메일</title>
+ <link rel="icon" href="/favicon.svg">
+ <link rel="stylesheet" href="/desk/style.css">
+ <link rel="stylesheet" href="/desk/workspace.css">
+ <link rel="help" href="/llms.txt">
+ <link rel="service-desc" href="/openapi.json" type="application/json">
+</head>
+<body>
+ <a class="skip" href="#content" id="skip">본문 바로가기</a>
+ <aside id="rail" aria-label="메일 메뉴"></aside>
+ <button id="shade" type="button" aria-label="메뉴 닫기" tabindex="-1" hidden></button>
+ <div id="workspace">
+  <header id="head"></header>
+  <a id="agentStatus" hidden href="#ai">AI 연결 중 · 권한 확인 및 연결 끊기 →</a>
+  <main id="main" tabindex="-1"></main>
+ </div>
+ <div id="notice" role="status" aria-live="polite"></div>
+ <noscript>메일함을 사용하려면 JavaScript를 켜 주세요. <a href="/llms.txt">텍스트 설치 가이드</a></noscript>
+ <script type="module" src="/desk/app.js"></script>
+</body>
+</html>

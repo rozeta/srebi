@@ -1,0 +1,53 @@
+# Srebi 0.8
+A local-first personal email web app. Use your domain, prove control over DNS, then claim an address. A direct network path is required for external mail. The web app stores drafts, saved mail, and attachments in the browser's account-scoped IndexedDB.
+
+## Quick start
+On macOS, with Node.js installed, unzip and open **Start Srebi.command** to start the web app and open your browser.
+
+Across platforms, extract the starter, install Node.js 22.13+ if needed, and run `node selfhost/start.mjs`. Open http://127.0.0.1:4317. This is a single-user loopback service. Local programs can access it. Do not expose it to other users via a proxy. The hosted edition uses the signed-in identity supplied by Sites. Browser data is specific to that account, origin, browser, and device. Export a backup before clearing site data.
+
+## Personal SMTP receive and send in 0.4
+
+Open http://127.0.0.1:4317/#native and start the two-mailbox round trip or run `npm run native`. This exercises the actual inbound receiver and outgoing queue with temporary loopback listeners, a standard SMTP reply client, temporary DNS fixtures and independent SQLite stores. It also tests an operator-side approval adapter with synthetic bindings. It does not change network access or send Internet messages.
+
+For a controlled private pilot, see [the Korean SMTP guide](selfhost/receive/README.md). The optional built-in receiver accepts one verified domain and stores decoded mail directly in the local queue. It starts separately and requires real SMTP reachability and a valid certificate. It lacks production spam and sender authentication checks. Never expose the web interface. The mode below using Postfix remains available. Use one listener per address.
+
+The separate [operator policy adapter](selfhost/line/README.md) produces candidate RADIUS attributes for the operator under its own policies. No participating operator is assumed. Sender consent and authorization remain mandatory.
+
+## Test before connecting a domain
+
+Open http://127.0.0.1:4317/#paths and select **전송 시험 시작**, or run `npm run proof`. Node, Python and OpenSSL are required. This trial creates its own temporary keys, sender, recipient and test inbox, sends three copies on separate loopback transports, and reads a standard SMTP reply. No external DNS or email traffic is needed. A missing IPv6 loopback is reported separately.
+
+For an experimental HTTPS transfer based on draft-tishkin-hmtp-01, see [the Korean 0.3 guide](selfhost/hmtp/README.md). Both the recipient's published SVCB and a compatible receiving server are essential. Public discovery uses dig. Use this only with cooperating servers. The optional receiver is a one-mailbox pilot adapter. No public receiving service starts with the web UI.
+
+## Domain setup
+1. Open **도메인**. Request a challenge for the domain you control.
+2. Add the displayed TXT to the authoritative DNS provider. The relative DNS name is `_postroom-verification`. The challenge is account-specific and valid for 24 hours. This verification does not change existing website or mail routing.
+3. Press **소유권 확인**. Create the local part in **내 메일 주소**. Domain control and transport readiness are separate.
+4. For service-issued addresses the operator must first verify the service domain. On a private Sites deployment configure `POSTROOM_OPERATOR` with the authenticated operator's site-scoped user ID and `POSTROOM_DOMAIN` with the verified domain. Standalone uses the local operator automatically.
+
+## Send from this computer
+Use the local web UI at http://127.0.0.1:4317/#direct after verifying the domain. The built-in sender requires Node.js 22.13+ and Python 3.10+ on a trusted single-user machine. It has no external package dependencies. No Postfix hostname or shared relay is required for sending. See [Korean setup and experiment guide](selfhost/direct/README.md). Use a permitted static public IPv4 or IPv6 with working forward and reverse DNS. Outbound delivery targets TCP 25 on the recipient MX. The optional Gmail connection test does not send a message. There is no automated DNS write. Keep existing MX records until separately ready for inbound.
+ 
+If upgrading, stop the old app, back up the existing postroom-data folder and browser profile, use the same data directory and web origin, and keep the DKIM private key safe. The database migration is additive. The local direct queue is distinct from the bridge. Temporary failures retry, final rejections do not, and unclear post-DATA outcomes need review. A remote 250 does not establish inbox placement. This experimental sender uses one address family per domain, requires authenticated STARTTLS to the chosen MX and implements only a conservative subset of DNS checks. Review limitations in the Korean guide before production use.
+
+Run `npm test` with OpenSSL available to exercise local test fixtures, including a loopback SMTP server. `npm run lab` runs an offline prototype of ISP-authorized access. No ISP supports this prototype by implication. It cannot open a blocked port. Membership is not implemented in this local test edition.
+
+## Inbound mail and optional Postfix sending
+For the optional combination of local sending and Postfix receiving on the same machine set POSTROOM_INBOUND_ONLY=1 along with POSTROOM_BRIDGE_KEY and POSTROOM_MX. Configure the receive pipe but do not run bridge.py poll. Without that flag, configuring a bridge key selects the older Postfix sending mode. The rest of this section documents the bridge path.
+See **selfhost/postfix/README.md** for the local web connection, recipient lookup tables, and pipe transport configuration.
+
+Use a Linux SMTP host with a stable public IP, inbound and outbound port 25, forward DNS, PTR, and TLS. Postfix handles queues and retries and delivers directly to destination MX. Configure Rspamd or an equivalent DKIM signer with a domain-aligned key for each active sending domain, publish its DNS selector, SPF and DMARC. Confirm sender authentication on independent receiving accounts. Domain verification alone does not prove transport or inbox placement.
+
+- Set `POSTROOM_MX` to the real mail hostname (without a trailing dot), and generate a random `POSTROOM_BRIDGE_KEY` on the operator's machine. Place the same secret in the web service environment and in the bridge service's protected environment. The browser must never receive it. Use `POSTROOM_URL` on the bridge for the HTTPS web origin, or the loopback URL when colocated. An owner-private Sites deployment also requires its platform service-access credential in `POSTROOM_SITE_ACCESS`.
+- On the Postfix host, run `python3 selfhost/bridge.py recipients` to export the current list of valid envelope recipients. Keep it synchronized (atomically replace the lookup table only following a successful export), including after each mailbox activation. Configure only the verified mail domains as destinations, reject unknown recipients and unauthorized relay, and use the list for recipient validation. Preserve any existing domain's mail service until its operator approves cutover.
+- Deliver a recognized message to a dedicated, nonprivileged Postfix pipe service which runs the absolute path of `python3 selfhost/bridge.py receive` with the verified envelope recipient as a separate argument. Feed the original MIME on stdin. The service must load the bridge environment from a file readable only by its service account. It returns temporary failure when the web service is unreachable. Use one-recipient delivery per invocation. Cap the SMTP message size to the bridge's supported 36 MB. This release supports text and up to 3 attachments totalling 1 MiB.
+- Run `python3 selfhost/bridge.py poll` under a supervisor. It polls for an authenticated, address-bound outbound job and submits it using the host's Postfix sendmail interface. The app enables outgoing mail after a recent poll. Verify the actual network path separately. Submitting to the local Postfix queue does not confirm recipient-server acceptance. In ambiguous cases inspect Postfix logs before replaying.
+- Only after registration and authorization, set the domain's inbound MX to this host. Send to and reply from external mailboxes that you control. Inspect the actual destination folder and authentication headers. Keep backups, log rotation, storage quotas, and abuse handling appropriate for a production service. The built-in app limits send requests to 50 per account per rolling day.
+- The operator's Postfix host, DNS records, Cloudflare Domain Connect template and public provider approvals are not provisioned by installing the web app. The TXT flow is manual. No external email is sent by the local tests.
+
+## Browser backup and service boundary
+Incoming messages queue server-side while the browser is closed. The content is removed from that queue only after a successful browser-storage commit and acknowledged receipt. The receipt ID is retained to reject duplicate relay delivery. Outgoing content is cleared once the handoff result is reported. Data in browser storage is accessible to someone with access to that browser profile. Full disk encryption and protected backups remain the user's choice.
+
+## Agents
+Read /llms.txt and /openapi.json. Ask the user before changing an existing MX record or sending any external test message. The private hosted preview requires owner access; a user with access can download the starter and supply it to an agent locally. The same HTTP contract is provided by the hosted and local versions.

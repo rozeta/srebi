@@ -1,0 +1,3593 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Srebi personal mail",
+    "version": "0.18.0",
+    "description": "Hosted calls use a signed-in session. Local operator requests use P-256 signatures from one enrolled browser. The local service validates origin, method, path, request body, timestamp and nonce. Bridge endpoints require separate bearer authentication. AI clients use the local stdio MCP process described in AI.md. Browser approval endpoints are internal."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "paths": {
+    "/state": {
+      "get": {
+        "operationId": "getWorkspace",
+        "summary": "Read the current user's setup, readiness, and browser vault identity",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "domains": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "addresses": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "challenges": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Challenge"
+                      }
+                    },
+                    "sharedDomain": {
+                      "type": "string"
+                    },
+                    "mailHost": {
+                      "type": "string"
+                    },
+                    "transportReady": {
+                      "type": "boolean"
+                    },
+                    "vault": {
+                      "type": "string"
+                    },
+                    "displayName": {
+                      "type": "string"
+                    },
+                    "localDirect": {
+                      "type": "boolean"
+                    },
+                    "bridgeReady": {
+                      "type": "boolean"
+                    },
+                    "directDomains": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "httpDomains": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "peers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "local": {
+                            "type": "string"
+                          },
+                          "remote": {
+                            "type": "string"
+                          },
+                          "pin": {
+                            "type": "string"
+                          },
+                          "expires": {
+                            "type": "integer"
+                          },
+                          "waiting": {
+                            "type": "integer"
+                          }
+                        }
+                      },
+                      "description": "Local paired mailbox devices only."
+                    },
+                    "allowance": {
+                      "$ref": "#/components/schemas/Allowance"
+                    }
+                  },
+                  "required": []
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected, pending DNS, or transport unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/domains": {
+      "post": {
+        "operationId": "requestDnsChallenge",
+        "summary": "Issue or reuse an account-specific 24-hour TXT challenge",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Challenge"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "domain": {
+                          "type": "string"
+                        },
+                        "verified": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "domain",
+                        "verified"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected, pending DNS, or transport unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "domain"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/domains/verify": {
+      "post": {
+        "operationId": "verifyDnsOwnership",
+        "summary": "Match the issued value in _postroom-verification.<domain>",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "domain": {
+                      "type": "string"
+                    },
+                    "verified": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "domain",
+                    "verified"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected, pending DNS, or transport unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "domain"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/domains/dns": {
+      "post": {
+        "operationId": "inspectMailRouting",
+        "summary": "Compare published MX to the operator's configured MX",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "domain": {
+                      "type": "string"
+                    },
+                    "mx": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "expected": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "ready": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": []
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected, pending DNS, or transport unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "domain"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/addresses": {
+      "post": {
+        "operationId": "createMailbox",
+        "summary": "Allocate an address on a verified personal or operator domain",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "address": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "address"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected, pending DNS, or transport unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "address": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "address"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messages": {
+      "post": {
+        "operationId": "queueMessage",
+        "summary": "Submit from an owned address with a stable client-generated UUID",
+        "responses": {
+          "200": {
+            "description": "Idempotent repeat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "queued",
+                        "processing",
+                        "submitted",
+                        "failed",
+                        "uncertain",
+                        "deferred",
+                        "accepted",
+                        "blocked",
+                        "rejected"
+                      ]
+                    }
+                  },
+                  "required": []
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "queued",
+                        "processing",
+                        "submitted",
+                        "failed",
+                        "uncertain",
+                        "deferred",
+                        "accepted",
+                        "blocked",
+                        "rejected"
+                      ]
+                    }
+                  },
+                  "required": []
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "At most five queued letters in a rolling minute and 50 in a rolling day per owner."
+          },
+          "default": {
+            "description": "Request rejected, pending DNS, or transport unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "inReplyTo": {
+                    "type": "string"
+                  },
+                  "attachments": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "description": "Up to 20000000 bytes per file and 25000000 bytes total after decoding. Local Srebi supports TXT, PNG, JPG, PDF, DOCX and XLSX. Documents require the local structure checker and antivirus.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentEncoding": "base64"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "data"
+                      ]
+                    }
+                  },
+                  "transport": {
+                    "type": "string",
+                    "enum": [
+                      "smtp",
+                      "hmtp",
+                      "peer"
+                    ],
+                    "default": "smtp",
+                    "description": "SMTP default. Explicit HMTP needs enabled keys and cooperating domains. Explicit peer queues only for a pinned device in the local app. No automatic failover."
+                  },
+                  "peerPin": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$",
+                    "description": "Required for peer, SHA-256 fingerprint of independently verified peer certificate."
+                  },
+                  "manualRevision": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Paired local UI only. Current revision for this exact sender from state.manualSenders. SMTP only."
+                  },
+                  "manualConfirmed": {
+                    "type": "boolean",
+                    "description": "A human confirmed one direct attempt for this letter in the paired UI."
+                  }
+                },
+                "required": [
+                  "id",
+                  "from",
+                  "to",
+                  "body"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "fetchMessages",
+        "summary": "Fetch pending inbound messages and outgoing handoff states",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "inbox": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "to": {
+                            "type": "string"
+                          },
+                          "created": {
+                            "type": "integer"
+                          },
+                          "subject": {
+                            "type": "string"
+                          },
+                          "body": {
+                            "type": "string"
+                          },
+                          "replyTo": {
+                            "type": "string"
+                          },
+                          "messageId": {
+                            "type": "string"
+                          },
+                          "attachments": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "data": {
+                                  "type": "string",
+                                  "contentEncoding": "base64"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "data"
+                              ]
+                            }
+                          },
+                          "authentication": {
+                            "type": "string"
+                          },
+                          "replyToLocalId": {
+                            "type": "string"
+                          },
+                          "inReplyTo": {
+                            "type": "string"
+                          },
+                          "transport": {
+                            "type": "string"
+                          }
+                        },
+                        "required": []
+                      }
+                    },
+                    "sent": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "queued",
+                              "processing",
+                              "submitted",
+                              "failed",
+                              "uncertain",
+                              "deferred",
+                              "accepted",
+                              "blocked",
+                              "rejected"
+                            ]
+                          },
+                          "detail": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "due": {
+                            "type": "integer",
+                            "description": "Unix time in ms, 0 when no retry is scheduled"
+                          },
+                          "lane": {
+                            "type": "string",
+                            "enum": [
+                              "bridge",
+                              "direct",
+                              "manual",
+                              "peer",
+                              "hmtp"
+                            ]
+                          },
+                          "deliveryNotice": {
+                            "description": "Untrusted matching DSN hint for a manual message. It never changes acceptance, authority, routing or retries.",
+                            "type": ["object", "null"],
+                            "properties": {
+                              "action": {"enum": ["delayed", "failed"]},
+                              "code": {"type": "string", "pattern": "^[45][.][0-9]{1,3}[.][0-9]{1,3}$"}
+                            },
+                            "required": ["action", "code"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": []
+                      }
+                    },
+                    "httpDomains": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "directDomains": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "allowance": {
+                      "$ref": "#/components/schemas/Allowance"
+                    }
+                  },
+                  "required": []
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected, pending DNS, or transport unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messages/ack": {
+      "post": {
+        "operationId": "acknowledgeLocalSave",
+        "summary": "Release buffered content after the browser storage transaction commits",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": []
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected, pending DNS, or transport unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "ids"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/direct/status": {
+      "post": {
+        "operationId": "directStatus",
+        "summary": "Local only. Read local route configuration",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "domain"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current per-domain result. Check enabled, dnsReady or probe state separately."
+          },
+          "default": {
+            "description": "Invalid request, permission missing or transport unavailable"
+          }
+        }
+      }
+    },
+    "/direct/plan": {
+      "post": {
+        "operationId": "directPlan",
+        "summary": "Local only. Create or reuse the local RSA key and prepare DNS records. No DNS writes.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  },
+                  "ip": {
+                    "type": "string"
+                  },
+                  "host": {
+                    "type": "string"
+                  },
+                  "profile": {
+                    "type": "string",
+                    "enum": [
+                      "fixed",
+                      "home"
+                    ],
+                    "default": "fixed"
+                  }
+                },
+                "required": [
+                  "domain",
+                  "ip"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current per-domain result. Check enabled, dnsReady or probe state separately."
+          },
+          "default": {
+            "description": "Invalid request, permission missing or transport unavailable"
+          }
+        }
+      }
+    },
+    "/direct/check": {
+      "post": {
+        "operationId": "directCheck",
+        "summary": "Local only. Read DNS and inspect the previously prepared IPv4 or IPv6 route",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  },
+                  "ip": {
+                    "type": "string"
+                  },
+                  "host": {
+                    "type": "string"
+                  },
+                  "profile": {
+                    "type": "string",
+                    "enum": [
+                      "fixed",
+                      "home"
+                    ],
+                    "default": "fixed"
+                  }
+                },
+                "required": [
+                  "domain",
+                  "ip"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current per-domain result. Check enabled, dnsReady or probe state separately."
+          },
+          "default": {
+            "description": "Invalid request, permission missing or transport unavailable"
+          }
+        }
+      }
+    },
+    "/direct/probe": {
+      "post": {
+        "operationId": "directProbe",
+        "summary": "Local only. Opt-in STARTTLS probe for one selected receiver MX. Sends no envelope or message.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  },
+                  "receiver": {
+                    "type": "string",
+                    "enum": ["gmail.com", "naver.com", "outlook.com", "yahoo.com"],
+                    "default": "gmail.com",
+                    "description": "Specify the exact receiver the user approved. Omission retains the legacy Gmail probe."
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "host": {
+                    "type": "string"
+                  },
+                  "family": {
+                    "type": "integer",
+                    "enum": [
+                      4,
+                      6
+                    ],
+                    "default": 4
+                  },
+                  "ip": {
+                    "type": "string",
+                    "description": "For family 6, supply the assigned public IPv6 on this machine."
+                  },
+                  "checkPtr": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "With user consent, check reverse and forward DNS for the public IP observed by the Gmail MX. No DNS changes or signing key required."
+                  }
+                },
+                "required": [
+                  "domain",
+                  "consent"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A TLS connection alone establishes neither direct sending permission nor message acceptance. Only a connected probe with checkPtr=true returns ptr.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "state",
+                    "detail"
+                  ],
+                  "properties": {
+                    "state": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "observed": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "ptr": {
+                      "type": "object",
+                      "required": [
+                        "state"
+                      ],
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "confirmed",
+                            "missing",
+                            "unconfirmed",
+                            "unknown",
+                            "unobserved",
+                            "different-ip"
+                          ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "Forward-confirmed reverse name, present only for confirmed."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid request, permission missing or transport unavailable"
+          }
+        }
+      }
+    },
+    "/direct/enable": {
+      "post": {
+        "operationId": "directEnable",
+        "summary": "Local only. Enable local direct sending on an authorized line after DNS checks",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  },
+                  "ip": {
+                    "type": "string"
+                  },
+                  "approved": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "host": {
+                    "type": "string"
+                  },
+                  "profile": {
+                    "type": "string",
+                    "enum": [
+                      "fixed",
+                      "home"
+                    ],
+                    "default": "fixed"
+                  },
+                  "dedicated": {
+                    "const": true
+                  },
+                  "authorized25": {
+                    "const": true
+                  },
+                  "confirmIP": {
+                    "type": "string"
+                  },
+                  "hours": {
+                    "enum": [
+                      1,
+                      6,
+                      24
+                    ]
+                  }
+                },
+                "required": [
+                  "domain",
+                  "ip",
+                  "approved"
+                ],
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "profile": {
+                          "const": "home"
+                        }
+                      },
+                      "required": [
+                        "profile"
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "dedicated",
+                        "authorized25",
+                        "confirmIP",
+                        "hours"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current per-domain result. Check enabled, dnsReady or probe state separately."
+          },
+          "default": {
+            "description": "Invalid request, permission missing or transport unavailable"
+          }
+        }
+      }
+    },
+    "/direct/disable": {
+      "post": {
+        "operationId": "directDisable",
+        "summary": "Local only. Stop dispatch and cancel waiting direct deliveries for this domain",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "domain"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current per-domain result. Check enabled, dnsReady or probe state separately."
+          },
+          "default": {
+            "description": "Invalid request, permission missing or transport unavailable"
+          }
+        }
+      }
+    },
+    "/direct/lab": {
+      "post": {
+        "operationId": "directLab",
+        "summary": "Local isolated ISP simulation. No real mail, account, DNS or port changes.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "action"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "status",
+                      "verify",
+                      "replay",
+                      "connect",
+                      "revoke",
+                      "expire",
+                      "reset"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Simulation state and anonymized local event history"
+          }
+        }
+      }
+    },
+    "/direct/interfaces": {
+      "post": {
+        "operationId": "directInterfaces",
+        "summary": "Local only. Count directly installed public IP addresses. No external network request.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Inspect individual results before reporting success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "publicIPv4": {
+                      "type": "integer"
+                    },
+                    "publicIPv6": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, configuration or runtime error."
+          }
+        }
+      }
+    },
+    "/direct/trial": {
+      "post": {
+        "operationId": "directTrial",
+        "summary": "Local only. Exchange test mail on loopback using isolated keys, DNS fixtures and inbox. No external recipients.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Inspect individual results before reporting success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "const": "loopback"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "smtp4": {
+                      "type": "string"
+                    },
+                    "smtp6": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "attempts": {
+                      "type": "integer"
+                    },
+                    "tamper": {
+                      "type": "integer"
+                    },
+                    "hash": {
+                      "type": "string"
+                    },
+                    "eml": {
+                      "type": "string",
+                      "contentEncoding": "base64"
+                    },
+                    "reply": {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string"
+                        },
+                        "subject": {
+                          "type": "string"
+                        },
+                        "transport": {
+                          "type": "string"
+                        },
+                        "eml": {
+                          "type": "string",
+                          "contentEncoding": "base64"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, configuration or runtime error."
+          }
+        }
+      }
+    },
+    "/direct/advertised": {
+      "post": {
+        "operationId": "directAdvertised",
+        "summary": "Local only. With consent query public MX and _hmtp SVCB records only. No test letter.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "recipientDomain": {
+                    "type": "string"
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "recipientDomain",
+                  "consent"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Inspect individual results before reporting success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "domain": {
+                      "type": "string"
+                    },
+                    "service": {
+                      "type": "string",
+                      "enum": [
+                        "absent",
+                        "advertised",
+                        "unsupported",
+                        "unknown"
+                      ]
+                    },
+                    "host": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "mx": {
+                      "type": "string",
+                      "enum": [
+                        "listed",
+                        "none",
+                        "unknown"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, configuration or runtime error."
+          }
+        }
+      }
+    },
+    "/direct/http-status": {
+      "post": {
+        "operationId": "directHttpStatus",
+        "summary": "Local only. Read HMTP setup for a verified domain.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "domain"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Inspect individual results before reporting success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "rr": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "states": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, configuration or runtime error."
+          }
+        }
+      }
+    },
+    "/direct/http-plan": {
+      "post": {
+        "operationId": "directHttpPlan",
+        "summary": "Local only. Generate local DKIM and HMTP signing keys if absent. Return public DNS records.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "domain"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Inspect individual results before reporting success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "rr": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "states": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, configuration or runtime error."
+          }
+        }
+      }
+    },
+    "/direct/http-check": {
+      "post": {
+        "operationId": "directHttpCheck",
+        "summary": "Local only. Query the two public TXT keys for a prepared domain.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "domain"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Inspect individual results before reporting success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "rr": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "states": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, configuration or runtime error."
+          }
+        }
+      }
+    },
+    "/direct/http-enable": {
+      "post": {
+        "operationId": "directHttpEnable",
+        "summary": "Local only. Enable HMTP only after DNS validation and approval.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  },
+                  "approved": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "domain",
+                  "approved"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Inspect individual results before reporting success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "rr": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "states": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, configuration or runtime error."
+          }
+        }
+      }
+    },
+    "/direct/http-disable": {
+      "post": {
+        "operationId": "directHttpDisable",
+        "summary": "Local only. Cancel pending HMTP jobs and stop HMTP sending for this domain.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "domain"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Inspect individual results before reporting success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "rr": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "states": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, configuration or runtime error."
+          }
+        }
+      }
+    },
+    "/direct/line-request": {
+      "post": {
+        "operationId": "prepareLineRequest",
+        "summary": "Prepare public routing metadata for a cooperating operator.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "domain"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local operation completed. No change to network permissions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "domain": {
+                      "type": "string"
+                    },
+                    "host": {
+                      "type": "string"
+                    },
+                    "ip": {
+                      "type": "string"
+                    },
+                    "selector": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "domain",
+                    "host",
+                    "ip",
+                    "selector"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid challenge, user authorization, setup or runtime failure."
+          }
+        }
+      }
+    },
+    "/direct/line-proof": {
+      "post": {
+        "operationId": "signLineChallenge",
+        "summary": "After explicit consent, sign one fixed-format operator challenge locally.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  },
+                  "isp": {
+                    "type": "string"
+                  },
+                  "approved": {
+                    "const": true
+                  },
+                  "challenge": {
+                    "type": "object",
+                    "properties": {
+                      "domain": {
+                        "type": "string"
+                      },
+                      "host": {
+                        "type": "string"
+                      },
+                      "ip": {
+                        "type": "string"
+                      },
+                      "selector": {
+                        "type": "string"
+                      },
+                      "isp": {
+                        "type": "string"
+                      },
+                      "v": {
+                        "const": 1
+                      },
+                      "nonce": {
+                        "type": "string"
+                      },
+                      "until": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "domain",
+                      "host",
+                      "ip",
+                      "selector",
+                      "isp",
+                      "v",
+                      "nonce",
+                      "until"
+                    ]
+                  }
+                },
+                "required": [
+                  "domain",
+                  "isp",
+                  "approved",
+                  "challenge"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local operation completed. No change to network permissions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "nonce": {
+                      "type": "string"
+                    },
+                    "signature": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "nonce",
+                    "signature"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid challenge, user authorization, setup or runtime failure."
+          }
+        }
+      }
+    },
+    "/direct/native-trial": {
+      "post": {
+        "operationId": "testNativeSMTP",
+        "summary": "Run two local mailboxes with a standard reply client. No external connections.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local operation completed. No change to network permissions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "const": "loopback"
+                    },
+                    "sent": {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string"
+                        },
+                        "code": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "code"
+                      ]
+                    },
+                    "reply": {
+                      "type": "string"
+                    },
+                    "linked": {
+                      "type": "boolean"
+                    },
+                    "messages": {
+                      "type": "integer"
+                    },
+                    "unknown": {
+                      "type": "integer"
+                    },
+                    "foreign": {
+                      "type": "integer"
+                    },
+                    "writeFailure": {
+                      "type": "integer"
+                    },
+                    "tls": {
+                      "type": "string"
+                    },
+                    "policy": {
+                      "type": "object",
+                      "properties": {
+                        "applied": {
+                          "const": false
+                        },
+                        "filter": {
+                          "type": "string"
+                        },
+                        "seconds": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "applied",
+                        "filter",
+                        "seconds"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "sent",
+                    "reply",
+                    "linked",
+                    "messages",
+                    "unknown",
+                    "foreign",
+                    "writeFailure",
+                    "tls",
+                    "policy"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid challenge, user authorization, setup or runtime failure."
+          }
+        }
+      }
+    },
+    "/local/recovery": {
+      "post": {
+        "operationId": "saveRecovery",
+        "summary": "Save up to eight protected mail records from an enrolled local browser",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "folder",
+                    "body",
+                    "created"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Protected copy saved"
+          },
+          "403": {
+            "description": "Browser signature required"
+          },
+          "507": {
+            "description": "Storage or validation error"
+          }
+        }
+      }
+    },
+    "/local/continuity": {
+      "post": {
+        "operationId": "localContinuity",
+        "summary": "Run six offline recovery checks with a disposable simulated mailbox",
+        "description": "Local paired browser only. Requires a signed request. Not exposed as an MCP tool.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local result"
+          },
+          "403": {
+            "description": "Browser signature required"
+          },
+          "503": {
+            "description": "Invalid input, unavailable data or operation could not be completed"
+          }
+        }
+      }
+    },
+    "/local/compare": {
+      "post": {
+        "operationId": "localCompare",
+        "summary": "List up to 250 acknowledged IDs or compare a content digest with a local copy",
+        "description": "Local paired browser only. Requires a signed request. Not exposed as an MCP tool.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "list",
+                      "check"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  },
+                  "digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "action"
+                ],
+                "additionalProperties": false,
+                "if": {
+                  "properties": {
+                    "action": {
+                      "const": "check"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "id",
+                    "digest"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local result"
+          },
+          "400": {
+            "description": "Invalid input, unavailable data or operation could not be completed"
+          },
+          "403": {
+            "description": "Browser signature required"
+          }
+        }
+      }
+    },
+    "/local/originals": {
+      "post": {
+        "operationId": "localOriginals",
+        "summary": "Opt into or pause local encrypted MIME retention for screened Cloudflare mail",
+        "description": "Local paired browser only. Requires a signed request. Not exposed as an MCP tool.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1048576,
+                    "maximum": 1048576000000,
+                    "multipleOf": 1048576
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "limit"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local result"
+          },
+          "400": {
+            "description": "Invalid input, unavailable data or operation could not be completed"
+          },
+          "403": {
+            "description": "Browser signature required"
+          }
+        }
+      }
+    },
+    "/local/export": {
+      "post": {
+        "operationId": "localExport",
+        "summary": "Human-confirmed plaintext export of one EML or up to 50 selected Maildir entries",
+        "description": "Local paired browser only. Requires a signed request. Not exposed as an MCP tool.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "format": {
+                    "enum": [
+                      "eml",
+                      "maildir"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "uniqueItems": true,
+                    "minItems": 1,
+                    "maxItems": 50
+                  }
+                },
+                "required": [
+                  "format",
+                  "ids"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "File for explicit human export",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, unavailable data or operation could not be completed"
+          },
+          "403": {
+            "description": "Browser signature required"
+          }
+        }
+      }
+    },
+    "/local/library": {
+      "post": {
+        "operationId": "localLibrary",
+        "summary": "Temporarily decode text and file names in one selected EML or MBOX, without ingestion",
+        "description": "Local paired browser only. Requires a signed request. Not exposed as an MCP tool.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "string",
+                    "contentEncoding": "base64",
+                    "maxLength": 33554432
+                  }
+                },
+                "required": [
+                  "data"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local result"
+          },
+          "400": {
+            "description": "Invalid input, unavailable data or operation could not be completed"
+          },
+          "403": {
+            "description": "Browser signature required"
+          }
+        }
+      }
+    },
+    "/peer/trial": {
+      "post": {
+        "operationId": "peerTrial",
+        "summary": "Run synthetic mail and reply with lost storage confirmation on loopback",
+        "description": "Local paired browser only. Human controlled. Not an agent tool.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local response"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "403": {
+            "description": "Authorization required"
+          },
+          "409": {
+            "description": "Not available in this state"
+          },
+          "503": {
+            "description": "Local operation failed"
+          }
+        }
+      }
+    },
+    "/peer/status": {
+      "post": {
+        "operationId": "peerStatus",
+        "summary": "Read current peer session and waiting counts",
+        "description": "Local paired browser only. Human controlled. Not an agent tool.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local response"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "403": {
+            "description": "Authorization required"
+          },
+          "409": {
+            "description": "Not available in this state"
+          },
+          "503": {
+            "description": "Local operation failed"
+          }
+        }
+      }
+    },
+    "/peer/interfaces": {
+      "post": {
+        "operationId": "peerInterfaces",
+        "summary": "List bindable local IPs only. No outbound test",
+        "description": "Local paired browser only. Human controlled. Not an agent tool.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local response"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "403": {
+            "description": "Authorization required"
+          },
+          "409": {
+            "description": "Not available in this state"
+          },
+          "503": {
+            "description": "Local operation failed"
+          }
+        }
+      }
+    },
+    "/peer/card": {
+      "post": {
+        "operationId": "peerCard",
+        "summary": "Prepare a local public device card for an owned mailbox",
+        "description": "Local paired browser only. Human controlled. Not an agent tool.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "local": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "local"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local response"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "403": {
+            "description": "Authorization required"
+          },
+          "409": {
+            "description": "Not available in this state"
+          },
+          "503": {
+            "description": "Local operation failed"
+          }
+        }
+      }
+    },
+    "/peer/inspect": {
+      "post": {
+        "operationId": "peerInspect",
+        "summary": "Preview address and certificate fingerprint, no connection",
+        "description": "Local paired browser only. Human controlled. Not an agent tool.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "card": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "card"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local response"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "403": {
+            "description": "Authorization required"
+          },
+          "409": {
+            "description": "Not available in this state"
+          },
+          "503": {
+            "description": "Local operation failed"
+          }
+        }
+      }
+    },
+    "/peer/pair": {
+      "post": {
+        "operationId": "peerPair",
+        "summary": "Pin an independently authenticated peer after manual review",
+        "description": "Local paired browser only. Human controlled. Not an agent tool.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "local": {
+                    "type": "string"
+                  },
+                  "card": {
+                    "type": "string"
+                  },
+                  "pin": {
+                    "type": "string"
+                  },
+                  "approved": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "local",
+                  "card",
+                  "pin",
+                  "approved"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local response"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "403": {
+            "description": "Authorization required"
+          },
+          "409": {
+            "description": "Not available in this state"
+          },
+          "503": {
+            "description": "Local operation failed"
+          }
+        }
+      }
+    },
+    "/peer/wait": {
+      "post": {
+        "operationId": "peerWait",
+        "summary": "Listen on one approved address for one peer for at most 5 minutes",
+        "description": "Local paired browser only. Human controlled. Not an agent tool.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "ip": {
+                    "type": "string"
+                  },
+                  "pin": {
+                    "type": "string"
+                  },
+                  "approved": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "ip",
+                  "pin",
+                  "approved"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local response"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "403": {
+            "description": "Authorization required"
+          },
+          "409": {
+            "description": "Not available in this state"
+          },
+          "503": {
+            "description": "Local operation failed"
+          }
+        }
+      }
+    },
+    "/peer/connect": {
+      "post": {
+        "operationId": "peerConnect",
+        "summary": "Connect only to one explicitly authorized numeric address",
+        "description": "Local paired browser only. Human controlled. Not an agent tool.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "ip": {
+                    "type": "string"
+                  },
+                  "pin": {
+                    "type": "string"
+                  },
+                  "approved": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "ip",
+                  "pin",
+                  "approved"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local response"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "403": {
+            "description": "Authorization required"
+          },
+          "409": {
+            "description": "Not available in this state"
+          },
+          "503": {
+            "description": "Local operation failed"
+          }
+        }
+      }
+    },
+    "/peer/stop": {
+      "post": {
+        "operationId": "peerStop",
+        "summary": "End the active peer session",
+        "description": "Local paired browser only. Human controlled. Not an agent tool.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local response"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "403": {
+            "description": "Authorization required"
+          },
+          "409": {
+            "description": "Not available in this state"
+          },
+          "503": {
+            "description": "Local operation failed"
+          }
+        }
+      }
+    },
+    "/peer/remove": {
+      "post": {
+        "operationId": "peerRemove",
+        "summary": "Remove a contact and stop future sending of its queue",
+        "description": "Local paired browser only. Human controlled. Not an agent tool.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "approved": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "approved"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local response"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "403": {
+            "description": "Authorization required"
+          },
+          "409": {
+            "description": "Not available in this state"
+          },
+          "503": {
+            "description": "Local operation failed"
+          }
+        }
+      }
+    },
+    "/peer/cancel": {
+      "post": {
+        "operationId": "peerCancel",
+        "summary": "Cancel one waiting peer letter while disconnected",
+        "description": "Local paired browser only. Human controlled. Not an agent tool.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "job": {
+                    "type": "string"
+                  },
+                  "approved": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "job",
+                  "approved"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local response"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "403": {
+            "description": "Authorization required"
+          },
+          "409": {
+            "description": "Not available in this state"
+          },
+          "503": {
+            "description": "Local operation failed"
+          }
+        }
+      }
+    },
+    "/direct/standard-trial": {
+      "post": {
+        "operationId": "standardTrial",
+        "summary": "Run a standard SMTP correspondent and a native mailbox on loopback. Uses synthetic DNS only.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only local result. No change to network or mail settings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "const": "loopback"
+                    },
+                    "externalMailSent": {
+                      "const": false
+                    },
+                    "sent": {
+                      "type": "integer"
+                    },
+                    "aligned": {
+                      "type": "integer"
+                    },
+                    "quarantined": {
+                      "type": "integer"
+                    },
+                    "duplicatesRemoved": {
+                      "type": "integer"
+                    },
+                    "encryptedCopies": {
+                      "type": "integer"
+                    },
+                    "exportedOriginals": {
+                      "type": "integer"
+                    },
+                    "linked": {
+                      "type": "boolean"
+                    },
+                    "newMail": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Invalid request, signed local session required, or rate limit."
+          }
+        }
+      }
+    },
+    "/direct/standard-status": {
+      "post": {
+        "operationId": "standardStatus",
+        "summary": "Check a verified domain locally. Set dns=true only with explicit consent for DNS queries.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  },
+                  "dns": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                },
+                "required": [
+                  "domain"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only local result. No change to network or mail settings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "domain": {
+                      "type": "string"
+                    },
+                    "host": {
+                      "type": "string"
+                    },
+                    "listener": {
+                      "enum": [
+                        "recent",
+                        "unconfirmed"
+                      ]
+                    },
+                    "externalDelivery": {
+                      "const": "untested"
+                    },
+                    "changed": {
+                      "const": false
+                    },
+                    "dns": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Invalid request, signed local session required, or rate limit."
+          }
+        }
+      }
+    },
+    "/direct/home-trial": {
+      "post": {
+        "operationId": "homeTrial",
+        "summary": "Loopback only. Test changed IPv4, stale DNS and resumption before a standard SMTP round trip.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only local result. No change to network or mail settings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "const": "loopback"
+                    },
+                    "externalMailSent": {
+                      "const": false
+                    },
+                    "sent": {
+                      "type": "integer"
+                    },
+                    "aligned": {
+                      "type": "integer"
+                    },
+                    "quarantined": {
+                      "type": "integer"
+                    },
+                    "duplicatesRemoved": {
+                      "type": "integer"
+                    },
+                    "encryptedCopies": {
+                      "type": "integer"
+                    },
+                    "exportedOriginals": {
+                      "type": "integer"
+                    },
+                    "linked": {
+                      "type": "boolean"
+                    },
+                    "newMail": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Invalid request, signed local session required, or rate limit."
+          }
+        }
+      }
+    },
+    "/direct/gateway": {
+      "post": {
+        "operationId": "readGateway",
+        "summary": "With consent, query the Mac default private gateway once for its external IPv4. No mapping request.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "consent": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "consent"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local result. No DNS writes or network configuration changes."
+          },
+          "4XX": {
+            "description": "Check enrollment, domain and explicit permission."
+          }
+        }
+      }
+    },
+    "/direct/home-pause": {
+      "post": {
+        "operationId": "pauseHome",
+        "summary": "Pause the dynamic IPv4 profile and preserve queued mail.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  },
+                  "approved": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "domain",
+                  "approved"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local result. No DNS writes or network configuration changes."
+          },
+          "4XX": {
+            "description": "Check enrollment, domain and explicit permission."
+          }
+        }
+      }
+    },
+    "/direct/travel-trial": {
+      "post": {
+        "operationId": "travelTrial",
+        "summary": "Test a disconnect, a lost submission receipt, pinned synchronization, and SMTP replies on loopback with disposable identities. No public listener or real mail.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only local result. No change to network or mail settings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "const": "loopback"
+                    },
+                    "externalMailSent": {
+                      "const": false
+                    },
+                    "sent": {
+                      "type": "integer"
+                    },
+                    "aligned": {
+                      "type": "integer"
+                    },
+                    "quarantined": {
+                      "type": "integer"
+                    },
+                    "duplicatesRemoved": {
+                      "type": "integer"
+                    },
+                    "encryptedCopies": {
+                      "type": "integer"
+                    },
+                    "exportedOriginals": {
+                      "type": "integer"
+                    },
+                    "linked": {
+                      "type": "boolean"
+                    },
+                    "newMail": {
+                      "type": "boolean"
+                    },
+                    "travel": {
+                      "type": "object",
+                      "properties": {
+                        "mutualTLS": {
+                          "type": "boolean"
+                        },
+                        "pinnedBrowser": {
+                          "type": "boolean"
+                        },
+                        "replayRejected": {
+                          "type": "boolean"
+                        },
+                        "adminBlocked": {
+                          "type": "boolean"
+                        },
+                        "lostReceiptRecovered": {
+                          "type": "boolean"
+                        },
+                        "editedRetryBlocked": {
+                          "type": "boolean"
+                        },
+                        "queuedCopies": {
+                          "type": "integer"
+                        },
+                        "receivedWhileDisconnected": {
+                          "type": "boolean"
+                        },
+                        "readAgainBeforeAck": {
+                          "type": "boolean"
+                        },
+                        "fullArchivePreservesMail": {
+                          "type": "boolean"
+                        },
+                        "ackAfterStorage": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Invalid request, signed local session required, or rate limit."
+          }
+        }
+      }
+    },
+    "/direct/origin-trial": {
+      "post": {
+        "operationId": "originTrial",
+        "summary": "Exercise an opt-in sender-hosted queue and direct local delivery with temporary identities on loopback. Ordinary email clients still require a cooperating operator.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Test fixture only. No production network changes or external delivery.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "externalMailSent": {
+                      "type": "boolean",
+                      "const": false
+                    },
+                    "requiresPartnerSupport": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "homeServer": {
+                      "type": "boolean"
+                    },
+                    "intermediary": {
+                      "type": "boolean"
+                    },
+                    "partnerRestart": {
+                      "type": "boolean"
+                    },
+                    "missedAck": {
+                      "type": "boolean"
+                    },
+                    "storageFailure": {
+                      "type": "boolean"
+                    },
+                    "anonymousRejected": {
+                      "type": "boolean"
+                    },
+                    "firstContact": {
+                      "type": "boolean"
+                    },
+                    "unknownAuthor": {
+                      "type": "boolean"
+                    },
+                    "storedOnce": {
+                      "type": "boolean"
+                    },
+                    "accepted": {
+                      "type": "boolean"
+                    },
+                    "duplicateSuppressed": {
+                      "type": "boolean"
+                    },
+                    "relayDenied": {
+                      "type": "boolean"
+                    },
+                    "changedRejected": {
+                      "type": "boolean"
+                    },
+                    "repliedWhileDeviceExited": {
+                      "type": "boolean"
+                    },
+                    "reply": {
+                      "type": "boolean"
+                    },
+                    "linked": {
+                      "type": "boolean"
+                    },
+                    "mobileListeners": {
+                      "type": "integer"
+                    },
+                    "partnerMaildir": {
+                      "type": "integer"
+                    },
+                    "encryptedLocalCopies": {
+                      "type": "integer"
+                    },
+                    "dkimVerified": {
+                      "type": "integer"
+                    },
+                    "scope": {
+                      "type": "string",
+                      "const": "loopback"
+                    },
+                    "legacyWithoutReachableMX": {
+                      "type": "string"
+                    },
+                    "discovery": {
+                      "type": "string"
+                    },
+                    "domainTXT": {
+                      "type": "string"
+                    },
+                    "attachment": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "externalMailSent",
+                    "requiresPartnerSupport",
+                    "homeServer",
+                    "intermediary",
+                    "partnerRestart",
+                    "missedAck",
+                    "storageFailure",
+                    "anonymousRejected",
+                    "firstContact",
+                    "unknownAuthor",
+                    "storedOnce",
+                    "accepted",
+                    "duplicateSuppressed",
+                    "relayDenied",
+                    "changedRejected",
+                    "repliedWhileDeviceExited",
+                    "reply",
+                    "linked",
+                    "mobileListeners",
+                    "partnerMaildir",
+                    "encryptedLocalCopies",
+                    "dkimVerified",
+                    "scope",
+                    "legacyWithoutReachableMX",
+                    "discovery",
+                    "domainTXT",
+                    "attachment"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/local/cloud-check": {
+      "post": {
+        "operationId": "localCloudCheck",
+        "summary": "Request one rate-limited inbox list check from the configured receiving Worker KV",
+        "description": "Paired browser only. No mail, routing configuration or credentials accepted. A busy result means collection may continue in the background.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Local poll state, independent of delivery",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "string",
+                      "enum": [
+                        "checked",
+                        "limited",
+                        "busy",
+                        "recent",
+                        "errors"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, unavailable data or operation could not be completed"
+          },
+          "403": {
+            "description": "Browser signature required"
+          }
+        }
+      }
+    },
+    "/direct/manual-status": {
+      "post": {
+        "operationId": "directManualStatus",
+        "summary": "Paired local UI. Status one-attempt SMTP for one owned mailbox. No background retry or mail sent by this call.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string",
+                    "format": "email"
+                  }
+                },
+                "required": [
+                  "domain",
+                  "address"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Address and mode. Status includes local SPF credential availability."
+          },
+          "default": {
+            "description": "Invalid request, unverified address, incompatible route, or missing credentials"
+          }
+        }
+      }
+    },
+    "/direct/manual-enable": {
+      "post": {
+        "operationId": "directManualEnable",
+        "summary": "Paired local UI. Enable one-attempt SMTP for one owned mailbox. No background retry or mail sent by this call.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "approved": {
+                    "const": true
+                  },
+                  "perMessage": {
+                    "const": true
+                  },
+                  "mode": {
+                    "enum": [
+                      "dkim",
+                      "spf"
+                    ]
+                  }
+                },
+                "required": [
+                  "domain",
+                  "address",
+                  "approved",
+                  "perMessage",
+                  "mode"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved sender preference. The UI binds the reviewed message to this exact revision.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "address",
+                    "mode",
+                    "revision"
+                  ],
+                  "properties": {
+                    "address": {
+                      "type": "string",
+                      "format": "email"
+                    },
+                    "mode": {
+                      "enum": [
+                        "dkim",
+                        "spf"
+                      ]
+                    },
+                    "revision": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid request, unverified address, incompatible route, or missing credentials"
+          }
+        }
+      }
+    },
+    "/direct/manual-disable": {
+      "post": {
+        "operationId": "directManualDisable",
+        "summary": "Paired local UI. Disable one-attempt SMTP for one owned mailbox. No background retry or mail sent by this call.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "approved": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "domain",
+                  "address",
+                  "approved"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Address and mode. Status includes local SPF credential availability."
+          },
+          "default": {
+            "description": "Invalid request, unverified address, incompatible route, or missing credentials"
+          }
+        }
+      }
+    },
+    "/local/spf-link": {
+      "post": {
+        "operationId": "linkLocalSPFCredential",
+        "summary": "Import or replace a DNS credential in the paired local UI",
+        "description": "A signed loopback request from the registered origin for the primary mailbox. Requires the existing tagged SPF and a compatible Cloudflare Worker. The sender must be off with no cleanup pending. Only reads Cloudflare settings, encrypts the credential locally and returns no secret. Does not enable sending or change DNS.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "address": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "token": {
+                    "type": "string",
+                    "format": "password",
+                    "writeOnly": true,
+                    "pattern": "^[A-Za-z0-9_-]{20,250}$"
+                  },
+                  "approved": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "replace": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "address",
+                  "token",
+                  "approved",
+                  "replace"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Credential encrypted for this mailbox",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "address": {
+                      "type": "string",
+                      "format": "email"
+                    },
+                    "connected": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "address",
+                    "connected"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Enrolled local browser and origin required"
+          },
+          "409": {
+            "description": "Credential or account verification failed, sender active, or cleanup pending"
+          },
+          "413": {
+            "description": "Request exceeds 1024 bytes"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Challenge": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "expires": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "domain",
+          "token",
+          "expires"
+        ]
+      },
+      "Allowance": {
+        "type": "object",
+        "description": "Rolling queue allowance across all addresses of this owner",
+        "properties": {
+          "minuteLeft": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "dayLeft": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50
+          },
+          "asOf": {
+            "type": "integer",
+            "description": "Unix milliseconds"
+          }
+        }
+      }
+    }
+  }
+}
