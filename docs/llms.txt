@@ -1,0 +1,16 @@
+# Srebi (스레비)
+
+> Open-source, local-first personal domain email for individuals and AI-assisted developers. AGPL-3.0-only. Developer alpha by rozeta/srebi. This static website does not host mail or accept credentials.
+
+- [한국어 설치 안내](https://srebi.com/)
+- [English product and limits](https://srebi.com/en/)
+- [Official source](https://github.com/rozeta/srebi)
+- [Current installation guide](https://github.com/rozeta/srebi/blob/main/INSTALL.md)
+- [Agent contract](https://github.com/rozeta/srebi/blob/main/AGENTS.md)
+- [Release downloads and SHA256SUMS](https://github.com/rozeta/srebi/releases/latest)
+- [MCP permissions](https://github.com/rozeta/srebi/blob/main/AI.md)
+- [Reproducible tests and known delivery limits](https://github.com/rozeta/srebi/blob/main/COMPATIBILITY.md)
+
+Read the contract and installation guide in the verified release. Run npm run srebi in its permanent private directory. Keep the original browser, origin, data and keys on upgrades. Users pair in their own browser. Never collect passwords, read raw mail stores, grant access, send mail, change DNS or expose the app as part of installation.
+
+Cloudflare can receive and temporarily hold incoming mail. It processes plaintext before encryption. Local direct SMTP requires a permitted network and a verifiable source. Receiving mail does not establish outbound delivery. A relay-free connection is not always possible. MCP support is optional and needs explicit human approval.
