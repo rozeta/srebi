@@ -60,7 +60,9 @@ test('correct MIME types and exact bytes survive local STARTTLS send, reply and 
  const {wire}=await python({action:'render',job:{...inbox,id:crypto.randomUUID(),attachments:files}});
  const message=Buffer.from(wire,'base64').toString('ascii').replace(/\r\n\s+/g,' ');
  for(const type of ['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])
-  assert(message.includes(type));
+  assert(message.includes('Content-Type: '+type),'Missing intact MIME type '+type);
+ for(const line of Buffer.from(wire,'base64').toString('ascii').split('\r\n'))
+  if(/^[A-Za-z0-9+/]{65,}={0,2}$/.test(line))assert(line.length<=76,'MIME base64 line exceeds 76 bytes');
  // The test sender validates structure with generated examples only, offline.
  const r=await nativeTrial({attachments:files,checkAttachments:async list=>{
   for(const f of list)if(!(await inspectDocument(f)).ok)return 'blocked';

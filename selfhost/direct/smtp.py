@@ -31,7 +31,11 @@ def render(job):
               "xlsx":("application","vnd.openxmlformats-officedocument.spreadsheetml.sheet")}.get(ext,("application","octet-stream"))
         msg.add_attachment(base64.b64decode(a["data"],validate=True),maintype=mime[0],subtype=mime[1],
                            filename=a["name"],params={"charset":"utf-8"} if ext=="txt" else {})
-    return base64.b64encode(msg.as_bytes()).decode("ascii")
+    # Keep the longest Office media type intact even on Python versions
+    # that split a structured header at the default 78-column limit.
+    # Parts already have MIME base64 payloads wrapped at 76 columns.
+    wire = msg.as_bytes(policy=policy.SMTP.clone(max_line_length=120))
+    return base64.b64encode(wire).decode("ascii")
 
 
 class PinnedSMTP(smtplib.SMTP):
