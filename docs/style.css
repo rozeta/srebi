@@ -33,3 +33,9 @@ details{border-top:1px solid var(--line);padding:16px 0;font-size:16px}summary{f
 :focus-visible{outline:3px solid #e48921;outline-offset:4px}
 @media(max-width:850px){.hero,.split,.grid{grid-template-columns:1fr;gap:30px;padding:44px 0}.hero p{font-size:17px}.hero{padding-top:26px}figure{padding:29px 6% 21px}.prompt{padding:24px}.sheet{padding:20px}header,nav{gap:14px;font-size:14px}.wordmark{font-size:22px}.wordmark img{width:32px;height:32px}.links,.actions{font-size:15px;gap:15px}.split h2{font-size:31px}}
 @media(max-width:440px){nav a:first-child{display:none}h1{font-size:clamp(34px,10.2vw,43px)}.sheet strong{font-size:19px}.links .cta{padding:12px 16px}footer{gap:12px}}
+
+.drive-note{padding:48px 0}.drive-note p{max-width:740px;margin-bottom:14px}
+.policy{max-width:760px;padding:55px 0}.policy h1{font-size:clamp(34px,5vw,54px)}
+.policy .lead{font-size:20px;color:var(--ink);margin-bottom:22px}
+.policy section{padding:32px 0}.policy h2{font-size:24px}
+.policy p+p{margin-top:16px}.policy code{font-size:.9em;overflow-wrap:anywhere}
