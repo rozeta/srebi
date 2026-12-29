@@ -94,6 +94,7 @@ def mac(target,tmp,archive):
         pl['CFBundleDisplayName']=pkg.stem.replace('Electron','Srebi')
         pl['CFBundleIdentifier']=pl['CFBundleIdentifier'].replace('com.github.Electron','org.srebi.desktop')
         helper.write_bytes(plistlib.dumps(pl))
+    for directory in (app,c,resources):directory.chmod(0o755)
     run('codesign','--force','--deep','--sign','-',app)
     run('codesign','--verify','--deep','--strict',app)
     # Exercise the bundled runtime. Bytecode caches must never invalidate

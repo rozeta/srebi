@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Srebi personal mail",
-    "version": "0.19.0",
+    "version": "0.19.1",
     "description": "Hosted calls use a signed-in session. Local operator requests use P-256 signatures from one enrolled browser. The local service validates origin, method, path, request body, timestamp and nonce. Bridge endpoints require separate bearer authentication. AI clients use the local stdio MCP process described in AI.md. Browser approval endpoints are internal."
   },
   "servers": [

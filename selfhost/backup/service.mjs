@@ -56,7 +56,7 @@ export function backups(root,{clock=Date.now,transport=destination,home=homedir(
    const s=load();
    const info={standardReady:standardReady(),linked:existsSync(configFile(root,'standard')),personal:existsSync(configFile(root)),linking};
    if(!s)return {configured:false,...info};
-   return {configured:true,...info,enabled:s.enabled,autoKey:s.autoKey,busy:busy(),preferences:existsSync(marks),
+   return {configured:true,...info,enabled:s.enabled,waitingForMail:!!s.waitingForMail,autoKey:s.autoKey,busy:busy(),preferences:existsSync(marks),
     targets:s.targets.map(t=>{
      const last=t.items.at(-1);
      return {kind:t.kind,paused:!!t.paused,last:last?.created,count:last?.count,attachments:last?.attachments,bytes:last?.bytes,
@@ -153,6 +153,12 @@ export function backups(root,{clock=Date.now,transport=destination,home=homedir(
  }
  async function snapshot(dir,s,now){
   const store=recovery(root),src=join(dir,'encrypted');
+  // Empty is normal before the first letter. Never mask a missing archive
+  // after success, a failed read, or orphaned attachment data.
+  if(s.targets.every(t=>!t.items.length&&!t.failed)){
+   const {count,files}=store.usage();
+   if(!count&&!files)return null;
+  }
   const prefs=existsSync(marks)?JSON.parse(secret(root,marks)):null;
   const fh=await open(src,'wx',0o600);
   try{
@@ -178,7 +184,12 @@ export function backups(root,{clock=Date.now,transport=destination,home=homedir(
    try{
     let snap;
     try{snap=await snapshot(tmp,s,now)}
-    catch{for(const t of todo)t.failed=now;save(s);return}
+    catch{delete s.waitingForMail;for(const t of todo)t.failed=now;save(s);return}
+    if(!snap){
+     if(!s.waitingForMail){s.waitingForMail=true;save(s)}
+     return;
+    }
+    delete s.waitingForMail;
     for(const t of todo){
      const item={...snap.item,name:'srebi-'+now+'-'+uid()+'.srebi'};
      let dest;

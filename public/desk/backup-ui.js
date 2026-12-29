@@ -9,18 +9,19 @@ export function backupPanel(me){
  const active=targets.find(t=>!t.paused&&t.kind!=='folder')?.kind;
  const action=(name,label,primary=false)=>'<button type="button" class="'+(primary?'btn':'quiet')+'" data-act="backup-control" data-command="'+name+'">'+label+'</button>';
  const busy=state.busy||state.linking;
- const desc=state.damaged?'기기 보관함을 확인하세요.':state.linking?'Google 로그인 중':state.busy?'검증 중':!state.configured?'연결 전':state.enabled?'매일 자동 백업':'일시 정지';
+ const desc=state.damaged?'기기 보관함을 확인하세요.':state.linking?'Google 로그인 중':state.busy?'검증 중':!state.configured?'연결 전':!state.enabled?'일시 정지':state.waitingForMail?'첫 편지 대기 중':'매일 자동 백업';
  const title={standard:'일반 · Google Drive',drive:'독립 · 개인용 Drive',folder:'독립 · 지정 폴더'};
  const rows=targets.map(t=>'<p><strong>'+title[t.kind]+'</strong>　'+
   (t.paused?'중지됨 · ':'')+(t.last?new Date(t.last).toLocaleString('ko')+' · '+Number(t.count)+'통 · 첨부 '+Number(t.attachments)+'개 · '+Number(t.versions)+'개 버전':'첫 백업 대기')+
   (t.last&&!t.settings?' · 표시 설정 없음':'')+(!t.paused&&t.failed?' · 최근 백업 실패':'')+(t.cleanup?' · 만료본 정리 보류':'')+'</p>').join('');
  const key=/^recovery-[a-f0-9]{12}\.srebi-key$/.test(state.autoKey)?'<p><strong>복구 코드 파일</strong>　홈 폴더의 Srebi-Recovery-Key/'+state.autoKey+'을 별도 USB에 보관하세요.</p>':'';
  return '<details class="backup autoBackup"><summary>자동 백업과 재해 복구 · '+desc+'</summary>'+rows+key+
+ (state.enabled&&state.waitingForMail?'<p>아직 백업할 편지가 없어요. 앱이 켜져 있으면 15분마다 확인하고 첫 편지가 생기면 백업해요.</p>':'')+
  '<div class="actions">'+action('refresh','상태 확인')+
  (busy||!targets.some(t=>!t.paused)?'':state.enabled?action('pause','일시 정지')+action('now','지금 백업'):action('resume','자동 백업 재개'))+'</div>'+
  (busy||state.damaged?'':'<div class="backupModes"><section><strong>일반 모드</strong>'+
  '<p>Google 로그인 후 내 Drive에 암호화해 저장해요. 계정 주소와 앱에서 만든 파일 또는 직접 허용한 파일에만 접근해요. Gmail은 읽지 않아요.</p>'+
- (state.standardReady?'<div class="actions">'+(state.linked?(active==='standard'?'':action('use-standard','일반 모드로 전환'))+action('connect-standard','다시 로그인'):action('connect-standard','Google 계정으로 연결',true))+'</div>':'<p>일반 모드가 포함된 데스크톱 앱에서 연결할 수 있어요.</p>')+
+ (state.standardReady?'<div class="actions">'+(state.linked?(active==='standard'?'':action('use-standard','일반 모드로 전환'))+action('connect-standard','다시 로그인'):action('connect-standard','Google 계정으로 연결',true))+'</div>':'<p>일반 모드에는 공식 설치 파일이 필요해요. Mac에서 소스로 실행 중이면 INSTALL.md의 Mac 설정을 확인하세요. 폴더 백업은 바로 시작할 수 있어요.</p>')+
  (state.linked?action('disconnect-standard','일반 모드 연결 해제'):'')+'</section>'+
  '<section><strong>독립 모드</strong><p>내 폴더에 직접 보관해요. 개인용 Google 앱이나 USB를 쓰려면 BACKUP.md를 참고하세요.</p><div class="actions">'+
  (!folder?action('add-folder','홈 폴더에 백업 시작'):active?action('folder-only','폴더만 사용'):'')+

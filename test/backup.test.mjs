@@ -9,8 +9,10 @@ import {init,releaseVault} from '../selfhost/security/vault.mjs';
 import {recovery} from '../selfhost/security/recovery.mjs';
 import {backups} from '../selfhost/backup/service.mjs';
 import {encodeBackup,readBackup,toEML} from '../public/desk/rescue.js';
+import {backupPanel} from '../public/desk/backup-ui.js';
 import {googleTarget,digest} from '../selfhost/backup/targets.mjs';
-import {consent,exchange} from '../selfhost/backup/google.mjs';
+import {consent,exchange,macRegistration} from '../selfhost/backup/google.mjs';
+import {realpathSync,chmodSync} from 'node:fs';
 import {kit} from '../scripts/rescue-kit.mjs';
 
 const code=randomBytes(32).toString('hex');
@@ -61,6 +63,36 @@ test('standalone files require no server and never overwrite an existing export'
  assert.match(readFileSync(join(base,'new','00001-inbox.eml'),'utf8'),/SGk=/);
  assert.notEqual(run().status,0);
  assert.equal(readdirSync(join(base,'new')).length,3);
+});
+test('a first empty mailbox waits without a failed attempt and backs up on the next check',async t=>{
+ const {base}=env(t),root=join(base,'new-mailbox'),key=randomBytes(32);
+ init(root,()=>key);t.after(()=>releaseVault(root));
+ let now=1790000000000;
+ const options={home:base,clock:()=>now};
+ const start=backups(root,options);
+ await start.choose('add-folder');
+ await start.tick();await start.tick(true);
+ const panel=s=>backupPanel({protected:true,cloud:{backup:s.status()}});
+ assert.equal(start.status().waitingForMail,true);
+ assert.equal(start.status().targets[0].failed,false);
+ assert.match(panel(start),/첫 편지 대기 중/);
+ assert.doesNotMatch(panel(start),/최근 백업 실패/);
+ assert.deepEqual(readdirSync(join(base,'Srebi-Backups')),[]);
+ const again=backups(root,options);
+ await again.enable(false);assert.doesNotMatch(panel(again),/첫 편지 대기 중/);
+ await again.enable(true);
+ recovery(root).put(mail);now+=900000;await again.tick();
+ assert.equal(again.status().waitingForMail,false);
+ assert.equal(again.status().targets[0].versions,1);
+ assert.equal(again.status().targets[0].count,1);
+ assert.equal(again.status().targets[0].attachments,1);
+ // Missing data after success must still be reported. Keep the good copy.
+ renameSync(join(root,'recovery'),join(base,'old-recovery'));
+ now+=86400000;await again.tick();
+ assert.equal(again.status().waitingForMail,false);
+ assert.equal(again.status().targets[0].failed,true);
+ assert.equal(again.status().targets[0].versions,1);
+ assert.match(panel(again),/최근 백업 실패/);
 });
 test('daily job catches up, pauses, pins its folder and checks older receipts before deletion',async t=>{
  const {root,dir,key}=env(t),start=1790000000000;let now=start;
@@ -241,6 +273,19 @@ test('recovery login requests online access without a preselected account',async
  assert.equal(body.code,'ok');
 });
 
+test('Mac source setup only accepts a local, non-redirected bundle with protected directories',{skip:process.platform==='win32'},t=>{
+ const base=realpathSync(env(t).base),app=join(base,'Srebi.app'),dir=join(app,'Contents','Resources');
+ mkdirSync(dir,{recursive:true,mode:0o755});
+ assert.equal(macRegistration(base),join(dir,'srebi-desktop.json'));
+ chmodSync(dir,0o777);
+ assert.throws(()=>macRegistration(base),/client/);
+ chmodSync(dir,0o755);
+ symlinkSync(base,join(base,'alias'));
+ assert.throws(()=>macRegistration(join(base,'alias')),/client/);
+ renameSync(app,join(base,'redirected'));
+ symlinkSync(join(base,'redirected'),app);
+ assert.throws(()=>macRegistration(base),/client/);
+});
 test('a different installed Google client cannot replace the distribution identity',t=>{
  const {base}=env(t);
  const file=join(base,'test-registration.json');

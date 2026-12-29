@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://srebi.com/</loc></url>
-  <url><loc>https://srebi.com/en/</loc></url>
-  <url><loc>https://srebi.com/privacy/</loc></url>
-  <url><loc>https://srebi.com/en/privacy/</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url><loc>https://srebi.com/</loc><xhtml:link rel="alternate" hreflang="ko" href="https://srebi.com/" /><xhtml:link rel="alternate" hreflang="en" href="https://srebi.com/en/" /><xhtml:link rel="alternate" hreflang="x-default" href="https://srebi.com/" /></url>
+  <url><loc>https://srebi.com/privacy/</loc><xhtml:link rel="alternate" hreflang="ko" href="https://srebi.com/privacy/" /><xhtml:link rel="alternate" hreflang="en" href="https://srebi.com/en/privacy/" /><xhtml:link rel="alternate" hreflang="x-default" href="https://srebi.com/privacy/" /></url>
+  <url><loc>https://srebi.com/recovery/</loc><xhtml:link rel="alternate" hreflang="ko" href="https://srebi.com/recovery/" /><xhtml:link rel="alternate" hreflang="en" href="https://srebi.com/en/recovery/" /><xhtml:link rel="alternate" hreflang="x-default" href="https://srebi.com/recovery/" /></url>
+  <url><loc>https://srebi.com/en/</loc><xhtml:link rel="alternate" hreflang="ko" href="https://srebi.com/" /><xhtml:link rel="alternate" hreflang="en" href="https://srebi.com/en/" /><xhtml:link rel="alternate" hreflang="x-default" href="https://srebi.com/" /></url>
+  <url><loc>https://srebi.com/en/privacy/</loc><xhtml:link rel="alternate" hreflang="ko" href="https://srebi.com/privacy/" /><xhtml:link rel="alternate" hreflang="en" href="https://srebi.com/en/privacy/" /><xhtml:link rel="alternate" hreflang="x-default" href="https://srebi.com/privacy/" /></url>
+  <url><loc>https://srebi.com/en/recovery/</loc><xhtml:link rel="alternate" hreflang="ko" href="https://srebi.com/recovery/" /><xhtml:link rel="alternate" hreflang="en" href="https://srebi.com/en/recovery/" /><xhtml:link rel="alternate" hreflang="x-default" href="https://srebi.com/recovery/" /></url>
 </urlset>

@@ -600,14 +600,14 @@ function startGuide(){
  const step=nextStep(me);
  if(!step)return '';
  const [link,action,description]=step;
- return '<section class="box pref"><h2>다음 단계</h2><p class="hint">'+esc(description)+'</p><div class="actions">'+btn(link,action,'globe')+btn('tour','샘플로 둘러보기','tray','quiet')+'</div></section>';
+ return '<section class="box pref"><h2>다음 단계</h2><p class="hint">'+esc(description)+'</p><div class="actions">'+btn(link,action,'globe')+btn('settings','백업과 복구','shield','quiet')+btn('tour','샘플로 둘러보기','tray','quiet')+'</div></section>';
 }
 function docs(){
  if(me.desktop)return title('Srebi 데스크톱','이 기기에서 메일을 관리하고, 허용한 일만 AI에 맡기세요.')+startGuide()+workspaceGuide()+
  '<section class="box pref"><h2>처음 시작하기</h2><p class="hint">내 도메인에 TXT 확인값을 추가해 소유권을 확인한 뒤 주소를 만드세요. 실제 발송과 수신은 각각 설정이 필요해요. 파일을 보내고 받으려면 최신 서명이 있는 ClamAV를 설치하세요.</p><div class="actions">'+btn('domains','도메인 연결','globe')+btn('settings','보안 및 백업','shield','quiet')+'</div></section>'+
  '<section class="box pref"><h2>기존 브라우저 사용자</h2><p class="hint">브라우저 메일함과 앱 메일함은 따로 보관합니다. 기존 주소와 메일은 등록한 브라우저에 남아 있어요. 도움말 메뉴에서 기존 메일함 주소를 복사할 수 있어요. 등록을 초기화하거나 키를 옮기지 마세요.</p></section>'+
  '<section class="box pref"><h2>AI 연결</h2><p class="hint">상단 AI 메뉴에서 클라이언트 설정을 복사하세요. 도구를 등록한 다음, 직접 요청한 연결 코드와 필요한 권한만 승인하세요. AI의 초안은 직접 검토한 뒤 보내세요.</p>'+btn('ai','연결 관리','spark','quiet')+'</section>'+
- '<section class="box pref"><h2>오픈소스</h2><p class="hint">Srebi 0.19 · AGPL-3.0-only · © 2026 Srebi contributors<br>별도의 보증 없이 제공해요. 소스 ZIP에 전체 라이선스와 빌드 안내가 들어 있어요.</p><a class="quiet" download href="/downloads/srebi-starter.zip">이 버전의 소스 다운로드</a></section>';
+ '<section class="box pref"><h2>오픈소스</h2><p class="hint">Srebi 0.19.1 · AGPL-3.0-only · © 2026 Srebi contributors<br>별도의 보증 없이 제공해요. 소스 ZIP에 전체 라이선스와 빌드 안내가 들어 있어요.</p><a class="quiet" download href="/downloads/srebi-starter.zip">이 버전의 소스 다운로드</a></section>';
  return crumb("설치 가이드")+title("Srebi 설치 가이드","먼저 설치 폴더에서 npm run onboard로 복구를 시험하세요. 실제 메일과 DNS는 그대로예요.")+startGuide()+`<div class="grid2 docs"><section class="box"><h2>Codex·Claude로 시작</h2><p class="hint">아래 요청을 복사해 작업 중인 에이전트에 붙여 넣으세요.</p><pre class="blockcode">${esc(installText())}</pre><button class="quiet" data-copy="${esc(installText())}">${icon("copy")} 설치 요청 복사</button><h2 style="margin-top:26px">직접 실행</h2><p class="hint">Node.js 22.13 이상과 Python 3.10 이상이 필요해요. Mac에서는 ZIP을 푼 뒤 Start Srebi.command를 열면 돼요. 터미널에서는 아래 명령으로 실행하세요.</p><pre class="blockcode">npm run srebi</pre><a class="btn" href="/downloads/srebi-starter.zip" download>${icon("download")} 설치 패키지 받기</a></section><section class="box"><h2>연결 순서</h2><ol><li>도메인을 입력해 TXT 확인값을 발급해요.</li><li>DNS에서 확인값을 등록하고 소유권을 인증해요.</li><li>주소를 만들고 이 기기의 직접 발송 설정을 확인해요.</li><li>허용된 회선에서 본인 소유의 다른 메일함과 한 통을 주고받아 확인해요.</li></ol><p class="hint">개별 발송은 고정 IP 없이도 가능해요. 직접 발송이 허용된 회선에서 상대 서버가 확인한 IPv4와 역방향 DNS가 일치해야 해요. 수신은 별도 설정하세요. <a class="docLink" href="#paths">전송 시험</a>에서 기기 내부 왕복과 HMTP 지원 여부를 확인할 수 있어요.</p><div class="rowActions" style="margin-top:18px">${me.protected?'<a class="docLink" href="#ai">AI 연결과 권한</a>':""}<a class="docLink" href="/llms.txt">에이전트 문서</a><a class="docLink" href="/openapi.json">OpenAPI</a></div></section></div>`+setupMail()+workspaceGuide();}
 const assistant=aiPanel({api,esc,toast,materialize:f=>db.materialize(f),draw:()=>paint(),state:()=>({me,records,ready:readyFor,
  open:!!db&&!db.locked&&me.protected&&!locking&&(!db.password||Date.now()-activity<600000)}),
@@ -842,7 +842,11 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
    if(db!==store||store.locked)return;
    me.cloud.backup=s;queuePrefs();paint();
    const panel=main.querySelector('.autoBackup');if(panel)panel.open=true;
-   toast(s.targets?.some(t=>!t.paused&&t.failed)?'최근 백업이 실패했어요. 저장 위치와 연결을 확인하세요.':action==='now'?'백업 파일을 다시 읽고 검증했어요.':action==='connect-standard'?'Google을 연결하고 자동 백업을 켰어요.':'백업 상태를 갱신했어요.');
+   if(s.enabled&&s.waitingForMail){
+    toast((action==='connect-standard'?'Google에 연결했어요. ':'')+'첫 편지가 생기면 자동으로 백업해요.');
+   }else{
+    toast(s.targets?.some(t=>!t.paused&&t.failed)?'최근 백업이 실패했어요. 저장 위치와 연결을 확인하세요.':action==='now'?'백업 파일을 다시 읽고 검증했어요.':action==='connect-standard'?'Google을 연결하고 자동 백업을 켰어요.':'백업 상태를 갱신했어요.');
+   }
   }catch(err){toast(err.message)}finally{b.disabled=false}
   return;
  }

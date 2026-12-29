@@ -15,7 +15,7 @@ export const sourceFiles=[
  'BACKUP.md','PRIVACY.md','scripts/backup.mjs','scripts/link-drive.mjs','scripts/rescue-kit.mjs','test/backup.test.mjs',
  ...group('selfhost/backup/','service.mjs targets.mjs google.mjs desktop-client.sha256 restore-cli.mjs restore-ui.js restore.html'),
  'selfhost/maintenance.mjs','test/maintenance.test.mjs',
- 'scripts/quickstart.mjs','test/quickstart.test.mjs','INSTALL.md',
+ 'scripts/quickstart.mjs','test/quickstart.test.mjs','INSTALL.md','llms.txt','README.en.md',
  '.github/workflows/verify.yml','CONTRIBUTING.md','PILOT.md','scripts/pilot.mjs','test/pilot.test.mjs',
  'scripts/verify-release.py','scripts/release.mjs',
  'scripts/onboard.mjs','test/onboarding.test.mjs','GUIDE.md',

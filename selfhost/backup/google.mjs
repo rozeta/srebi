@@ -5,7 +5,7 @@ import {spawn} from 'node:child_process';
 import {createHash,randomBytes} from 'node:crypto';
 import {homedir} from 'node:os';
 import {join,isAbsolute} from 'node:path';
-import {lstatSync,readFileSync,existsSync,unlinkSync} from 'node:fs';
+import {lstatSync,readFileSync,existsSync,unlinkSync,realpathSync} from 'node:fs';
 import {atomic,secret,protect,vault} from '../security/vault.mjs';
 
 const api='https://www.googleapis.com/drive/v3',scope='https://www.googleapis.com/auth/drive.file';
@@ -13,17 +13,36 @@ export const configFile=(root,kind='drive')=>{
  if(!['drive','standard'].includes(kind))throw Error('mode');
  return join(root,kind==='standard'?'backup-google-standard.sealed':'backup-google.sealed');
 };
-function standardFile(){
- if(process.env.SREBI_DESKTOP==='1'||process.env.SREBI_COMPANION==='1')return process.env.SREBI_PACKAGED_OAUTH;
+// A reviewed source install on macOS can read the distribution identity in
+// place. Do not execute the bundle, copy its JSON or load anything from it.
+export function macRegistration(base){
+ let dir=base;
+ for(const part of ['Srebi.app','Contents','Resources']){
+  dir=join(dir,part);
+  const s=lstatSync(dir);
+  if(!s.isDirectory()||![0,process.getuid()].includes(s.uid)||s.mode&0o022)throw Error('client');
+ }
+ if(!isAbsolute(base)||realpathSync(dir)!==dir)throw Error('client');
+ return join(dir,'srebi-desktop.json');
+}
+function desktopClient(){
+ if(process.env.SREBI_DESKTOP==='1'||process.env.SREBI_COMPANION==='1')return checkedClient(process.env.SREBI_PACKAGED_OAUTH,true);
  const base=process.platform==='darwin'?join(homedir(),'Library','Application Support'):process.platform==='win32'?process.env.LOCALAPPDATA:join(homedir(),'.config');
- return base&&join(base,'Srebi-Backups','srebi-desktop.json');
+ const local=base&&join(base,'Srebi-Backups','srebi-desktop.json');
+ if(local&&existsSync(local))return checkedClient(local,false);
+ if(process.platform==='darwin'){
+  const apps=join(homedir(),'Applications');
+  for(const dir of [join(apps,'Srebi Backup'),apps,'/Applications']){
+   try{return checkedClient(macRegistration(dir),true)}catch{}
+  }
+ }
+ throw Error('client');
 }
 export function standardReady(){
  try{return !!desktopClient()}catch{return false}
 }
-function desktopClient(){
- const file=standardFile();
- const c=installed(file,!!process.env.SREBI_PACKAGED_OAUTH&&file===process.env.SREBI_PACKAGED_OAUTH);
+function checkedClient(file,packaged){
+ const c=installed(file,packaged);
  const expected=readFileSync(new URL('./desktop-client.sha256',import.meta.url),'utf8').trim();
  const identity=createHash('sha256').update(c.project+'\n'+c.credentials.client_id).digest('hex');
  if(identity!==expected)throw Error('client');

@@ -26,13 +26,19 @@ test('Quick start detects a different service, preserves pairing and reuses only
  await assert.rejects(start(),e=>e.stderr.includes('port-in-use'));
  assert.equal(existsSync(data),false);
  await free();
- assert.equal((await start('--check')).port,'free');
+ const ready=await start('--check');
+ assert.equal(ready.port,'free');
+ assert.equal(typeof ready.backup.googleClientAvailable,'boolean');
+ assert.equal(ready.backup.requiresOwnerConsent,true);
  assert.equal(existsSync(data),false);
  const info=await start();
  assert.equal(info.mode,'started');
  try{
   assert.equal(info.mcpHealthy,true);
   assert.equal(info.grantedAccess,false);
+  assert.deepEqual(info.backup,ready.backup);
+  assert.equal(info.backup.settings,info.origin+'/#settings');
+  assert.equal(info.backup.recoveryKit,info.origin+'/downloads/srebi-recovery.zip');
   assert.equal((await start()).mode,'running');
   assert.equal(existsSync(join(data,'browser.pub')),false);
   env.POSTROOM_DATA=data+'-other';

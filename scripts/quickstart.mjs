@@ -7,6 +7,7 @@ import {existsSync,lstatSync,mkdirSync,writeFileSync,realpathSync} from 'node:fs
 import {request} from 'node:http';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {vault,linuxKeyPath} from '../selfhost/security/vault.mjs';
+import {standardReady} from '../selfhost/backup/google.mjs';
 process.umask(0o077);
 const cwd=fileURLToPath(new URL('../',import.meta.url));
 const root=resolve(cwd,process.env.POSTROOM_DATA||'postroom-data');
@@ -72,7 +73,9 @@ async function main(){
  let startedPid;
  let state=await probe();
  ensure(state!=='busy','port-in-use-or-other-vault');
- if(dry)return {ok:true,mode:'check',existing,paired:meta.paired,cloud:meta.cloud,port:state,scanner:meta.scanner};
+ const backup={googleClientAvailable:standardReady(),folderSupported:true,settings:origin+'/#settings',
+  requiresOwnerConsent:true,recoveryKit:origin+'/downloads/srebi-recovery.zip'};
+ if(dry)return {ok:true,mode:'check',existing,paired:meta.paired,cloud:meta.cloud,port:state,scanner:meta.scanner,backup};
  if(state==='free'){
   step='local-self-test';
   ensure(run('scripts/continuity.mjs',[]).status===0);
@@ -92,7 +95,7 @@ async function main(){
  }
  step='mcp-health';
  const mcp=run('scripts/ai.mjs',['doctor']);
- return {ok:true,mode:state,startedPid,origin,guide:origin+'/#docs',existing,paired:meta.paired,cloud:meta.cloud,scanner:meta.scanner,
+ return {ok:true,mode:state,startedPid,origin,guide:origin+'/#docs',existing,paired:meta.paired,cloud:meta.cloud,scanner:meta.scanner,backup,
   mcpHealthy:mcp.status===0,grantedAccess:false,next:meta.paired?'keep-original-browser':'human-open-within-five-minutes'};
 }
 try{
@@ -101,6 +104,8 @@ try{
  else{
   console.log('Srebi '+result.mode+' · '+result.guide);
   console.log(result.paired?'등록된 브라우저와 기존 프로필을 유지하세요.':'5분 안에 사용할 브라우저에서 직접 주소를 열어 기기를 등록하세요.');
+  console.log('백업 설정 · '+result.backup.settings+' · '+(result.backup.googleClientAvailable?'Google 연결 가능 · 직접 로그인하세요.':'폴더 백업 가능 · Google 일반 모드는 공식 앱이 필요해요.'));
+  console.log('독립 복구 도구 · '+result.backup.recoveryKit+' · 복구 코드는 별도로 보관하세요.');
   console.log('MCP '+(result.mcpHealthy?'준비됨':'점검 필요')+' · 메일 접근 권한은 별도 승인입니다.');
   console.log('도메인과 송수신 설정은 설치 가이드에서 확인하세요. 자동 시작 서비스는 등록하지 않았습니다.');
  }

@@ -4,7 +4,7 @@
 
 ## GitHub에서 설치 방식 고르기 · Choose a build
 
-- **Google 로그인으로 백업하려면** [공식 데스크톱 설치 파일](https://github.com/rozeta/srebi/releases/tag/v0.19.0)을 고르세요. 앱 안에서 설정 → 메일함과 보안 → 자동 백업과 재해 복구를 엽니다. 사용자가 직접 기본 브라우저에서 계정과 Drive 파일 권한을 확인합니다. [데스크톱 가이드](desktop/README.md)
+- **Google 로그인으로 백업하려면** [공식 데스크톱 설치 파일](https://github.com/rozeta/srebi/releases/tag/v0.19.1)을 고르세요. 앱 안에서 설정 → 메일함과 보안 → 자동 백업과 재해 복구를 엽니다. 사용자가 직접 기본 브라우저에서 계정과 Drive 파일 권한을 확인합니다. [데스크톱 가이드](desktop/README.md)
 - **소스 실행**은 아래 절차를 따릅니다. 개인 폴더와 본인의 Google 프로젝트를 지원합니다. 기존 소스 사용자는 설치형 앱으로 자동 이전되지 않습니다.
 - **복구만 필요하다면** 같은 릴리스에서 `srebi-recovery.zip`과 `SHA256SUMS`를 받으세요. [복구 절차](BACKUP.md)와 [개인정보처리방침](PRIVACY.md)은 ZIP에도 포함됩니다.
 
@@ -23,6 +23,18 @@ For each download, compare the hash with the entry for that exact file. For exam
 | macOS | `shasum -a 256 srebi-source.zip` |
 | Linux | `sha256sum srebi-source.zip` |
 | Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\srebi-source.zip` |
+
+<a id="mac-source"></a>
+## Mac에서 앱 실행이 차단될 때 · Mac source setup
+
+Apple 공증을 받지 않은 시험판입니다. 보안 설정과 격리 속성을 유지하세요. 이미 사용 중인 메일함이 있으면 설치 위치, 브라우저, 포트, 기기 키를 유지하세요. 데스크톱과 소스의 데이터는 서로 옮겨지지 않습니다.
+
+1. 같은 릴리스에서 `srebi-source.zip`과 `SHA256SUMS`를 받고 아래 절차로 검증하세요. 일반 모드가 필요하면 Apple Silicon용 DMG도 검증하세요.
+2. 일반 모드는 공식 `Srebi.app`이 설치된 상태에서 사용할 수 있습니다. 기존 앱을 덮어쓰지 않으려면 홈 폴더 아래 `Applications/Srebi Backup/Srebi.app`에 복사하세요. 다른 지원 위치는 `~/Applications/Srebi.app`과 `/Applications/Srebi.app`입니다. 앱을 실행할 필요가 없습니다. 앱을 복사할 수 없으면 폴더 백업을 사용하세요.
+3. 검토한 소스 폴더에서 아래 사전 점검과 시작 명령을 실행합니다. `backup.googleClientAvailable`은 등록 정보의 사용 가능 여부입니다. 계정 연결과 업로드 성공은 앱 안에서 별도로 확인하세요. `backup.settings`는 백업 설정 주소이고 `backup.recoveryKit`은 서버 실행 후 사용할 독립 도구 주소입니다.
+4. 소유자가 직접 브라우저를 등록한 뒤 설정에서 백업 위치를 선택하세요. 첫 편지가 생기면 앱이 다음 점검 때 백업합니다. 첫 검증 시각을 확인하고 복구 코드는 기기 밖에 따로 보관하세요.
+
+On a Mac, keep OS security in place and run the reviewed source with Node and Python. For optional standard Drive sign-in, the source reads only the registration resource in an installed official Srebi Mac app at one of the paths above. It checks the distribution identity without launching the app. Keep the bundle installed. The check command reports availability, not account access. Never extract, print or publish the registration file. The owner handles browser pairing and Google consent.
 
 ## Default local setup
 
