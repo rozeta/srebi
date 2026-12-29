@@ -2,6 +2,11 @@
 
 > Srebi is an AGPL-3.0-only developer preview for people who want to keep custom-domain email on their own computer. Optional encrypted backups go to a folder or Google Drive. The standalone recovery tool exports EML without an account or a running mail server. Official project by rozeta.
 
+## Setting up email on a personal domain
+
+- [개인 도메인으로 무료 이메일 만드는 법](https://rozeta.github.io/custom-domain-email/) — Gmail로 전달하기, 같은 주소로 답장하기, 스레비로 직접 보관하기의 조건과 비용을 비교합니다.
+- [Free custom domain email setup and checklist](https://rozeta.github.io/custom-domain-email/en/) — Forwarding can cover inbound mail. Sending from the domain needs separate authorization. Srebi is an option for a local inbox with encrypted recovery. Domain fees, provider quotas and SMTP restrictions apply.
+
 ## Start here
 
 - [Source, current status and limitations](https://github.com/rozeta/srebi)

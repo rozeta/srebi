@@ -1,5 +1,7 @@
 # Srebi • Extended guide
 
+처음 주소를 만드시나요? [개인 도메인 이메일 설정 가이드](https://rozeta.github.io/custom-domain-email/)에서 Gmail로 전달하는 방법과 내 컴퓨터에 저장하는 방법을 비교하세요. [이미 메일을 쓰고 있다면](https://rozeta.github.io/custom-domain-email/#existing) 현재 수신 설정을 먼저 확인하세요.
+
 내 도메인 주소로 이 기기에서 상대 메일 서버에 직접 보냅니다. 상대방은 Gmail, 네이버, Outlook 등 기존 앱을 그대로 사용합니다. Srebi 계정과 공용 발송 서버가 필요 없습니다.
 
 ## 고정 IP 없이 앱에서 보내기

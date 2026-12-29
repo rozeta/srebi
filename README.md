@@ -4,6 +4,16 @@
 
 **스레비는 개인 도메인으로 받은 메일을 내 컴퓨터에 보관하는 오픈소스 앱입니다.** 앱을 켜 두면 편지와 첨부를 암호화해 매일 내 폴더나 Google Drive에 백업합니다. 사본과 별도의 복구 코드가 있으면 스레비 없이도 메일을 EML 파일로 꺼낼 수 있습니다.
 
+## 개인 도메인으로 무료 이메일 만드는 법
+
+이미 도메인이 있다면 `hello@example.com` 같은 주소로 무엇을 할지 먼저 정하세요. [내 조건에 맞는 설정 찾기](https://rozeta.github.io/custom-domain-email/#tool)에서 설치 없이 체크리스트를 받을 수 있습니다.
+
+- **Gmail에서 받기** — [Cloudflare Email Routing으로 무료 전달 설정하기](https://rozeta.github.io/custom-domain-email/#forward). 기존 메일이 있다면 MX를 바꾸기 전에 현재 수신처부터 확인하세요.
+- **같은 주소로 답장하기** — [발신 주소와 SMTP 설정 확인하기](https://rozeta.github.io/custom-domain-email/#send). 수신 전달만 설정하면 답장에 개인 Gmail 주소가 표시될 수 있습니다.
+- **메일과 첨부를 내 컴퓨터에 보관하기** — [스레비로 수신하고 백업하기](https://rozeta.github.io/custom-domain-email/#local). 앱은 무료입니다. 직접 발신에는 통신사의 허용과 TCP 25번 포트 연결이 필요하며 상대 서버가 거절할 수 있습니다.
+
+도메인 구입·갱신, 별도 발신 서비스와 무료 사용량 초과 비용은 따로 확인하세요.
+
 > **AI에게 설치 맡기기**　https://github.com/rozeta/srebi 의 INSTALL.md에 따라 스레비를 설치해 줘. 배포 파일을 검증하고 기존 메일과 브라우저를 유지해 줘. 백업 설정 화면까지 안내해 줘. 최초 등록과 Google 동의는 내가 할게.
 
 Srebi is a local-first, open-source email app for custom domains with encrypted backups, offline EML recovery and optional MCP tools for Codex and Claude. The [desktop builds](https://github.com/rozeta/srebi/releases/tag/v0.19.1) include optional Google Drive backup. [Source setup](INSTALL.md), [privacy](PRIVACY.md#english), [MCP](AI.md) and [offline recovery](BACKUP.md) are available here.

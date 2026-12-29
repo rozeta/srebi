@@ -4,6 +4,12 @@
 
 Keep personal email on your computer, back it up to a folder or Google Drive, and read recovered messages without a Srebi server. Srebi is a developer preview under [AGPL-3.0-only](LICENSE). The app interface is in Korean. Start with a secondary address.
 
+## How can I use a custom domain for email for free?
+
+If you already own a domain and only need incoming mail, [forward it to Gmail](https://rozeta.github.io/custom-domain-email/en/#forward) with Cloudflare Email Routing. Check where your existing MX records point before switching. To [reply from the same address](https://rozeta.github.io/custom-domain-email/en/#send), you also need an authorized sender.
+
+For a local inbox, [try Srebi and its recovery tools](https://rozeta.github.io/custom-domain-email/en/#local). The software is free. Direct SMTP depends on your network and the receiving server. Budget separately for domain renewals, an outgoing service if needed and usage above free quotas. [Choose a setup and download a checklist](https://rozeta.github.io/custom-domain-email/en/#tool).
+
 ## Can an AI coding assistant install it?
 
 Give your assistant this prompt.
