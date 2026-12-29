@@ -1,3 +1,5 @@
+import {pipeline} from 'node:stream/promises';
+import {createReadStream} from 'node:fs';
 import {shield,assets} from './local-ui.mjs';
 import {resolve} from 'node:path';
 import {peerService} from './peer/service.mjs';
@@ -19,6 +21,7 @@ import {engine} from "./direct/engine.mjs";
 import http from "node:http";
 import {spawn} from "node:child_process";
 import {randomBytes} from "node:crypto";
+import {backups} from './backup/service.mjs';
 import {maintenance} from './maintenance.mjs';
 import {openStore} from "./store.mjs";
 import {mailApi} from "../core/mail-api.mjs";
@@ -34,6 +37,7 @@ init(data);
 const db=openStore(resolve(data,"postroom.sqlite"));
 secureStore(data);
 const storage=codecs(data),cloud=smtpOnly?null:startCloud(data),protectedCopy=recovery(data);
+const backupService=backups(data);
 const monitor=maintenance({db,root:data,primary:cloud?.primary});
 const smtpArchive=smtpOriginals(db,data,(id,addr)=>protectedCopy.canExport(id,addr,true));
 const inboundOnly=process.env.POSTROOM_INBOUND_ONLY==="1";
@@ -91,6 +95,38 @@ const server=http.createServer(async(req,res)=>{
     if(!["GET","POST"].includes(req.method)){res.writeHead(405).end();return}
     if(!url.pathname.startsWith('/api/v1/bridge/')&&!paired(req.method,req.url,req.headers,Buffer.concat(chunks))){
      res.writeHead(403,{"Content-Type":"application/json"}).end(JSON.stringify({error:"등록된 브라우저에서 열어 주세요. 처음이라면 Srebi를 재시작하고 5분 내에 연결하세요."}));return
+    }
+    if(req.url==='/api/v1/local/backup'&&req.method==='POST'){
+     const reply=(n,v)=>res.writeHead(n,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(v));
+     if(req.headers.origin!==origin||req.headers['content-type']!=='application/json'||req.headers['x-srebi-home'])return reply(403,{error:'등록된 로컬 브라우저를 사용하세요.'});
+     try{
+      const {action,prefs,approved}=JSON.parse(Buffer.concat(chunks));
+      if(action==='prefs')backupService.remember(prefs);
+      else if(approved===true&&action==='recover-standard'){
+       await backupService.recoverGoogle(async (file,verified)=>{
+        if(res.destroyed)return;
+        if(verified)return reply(200,verified);
+        res.writeHead(200,{'Content-Type':'application/octet-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+        await pipeline(createReadStream(file),res);
+       });
+       return;
+      }else if(approved===true&&['connect-standard','use-standard','use-drive','disconnect-drive','disconnect-standard','folder-only','add-folder'].includes(action)){
+       await backupService.choose(action);
+       if(!action.startsWith('disconnect-')&&action!=='folder-only'){
+        backupService.remember(prefs);
+        await backupService.tick();
+       }
+      }else if(approved===true&&action==='now'){
+       backupService.remember(prefs);
+       await backupService.tick(true);
+      }else if(approved===true&&['resume','pause'].includes(action))await backupService.enable(action==='resume');
+      else if(action!=='refresh')throw Error();
+      return reply(200,backupService.status());
+     }catch(err){
+      if(res.headersSent||res.destroyed)return res.destroy();
+      const message={busy:'진행 중인 백업이나 로그인을 먼저 마치세요.',missing:'이 계정에 일반 모드 백업이 없어요. 다른 계정이나 파일로 복원하세요.',manual:'Drive에서 백업 파일을 직접 받아 복원하세요.',account:'기존에 연결한 Google 계정과 달라요.',access:'Google 로그인을 완료하지 못했어요. 동의 화면과 계정을 확인하세요.',client:'일반 모드가 포함된 데스크톱 앱을 사용하세요.',private:'홈 폴더의 백업과 코드 폴더를 본인만 열 수 있게 설정하세요.'};
+      return reply(400,{error:message[err.message]||'백업 상태와 연결을 확인하세요.'});
+     }
     }
     if(req.url==='/api/v1/local/maintenance'&&req.method==='POST'){
       const reply=(code,obj)=>res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(obj));
@@ -196,7 +232,7 @@ const server=http.createServer(async(req,res)=>{
     }
     const request=new Request(url,{method:req.method,headers,body:n?Buffer.concat(chunks):undefined});
     const health=['/api/v1/state','/api/v1/messages'].includes(url.pathname)&&req.method==='GET';
-    const answer=await mailApi(request,{db,direct,desktop,storage,peer,dns:systemDNS,confirmLocal:protectedCopy.matches,checkAttachments,cloud:{...(cloud?.snapshot()||{enabled:false}),disk:space(data),maintenance:health?await monitor.status():undefined,recovery:health?protectedCopy.usage():undefined},inboundOnly,owner:"local-operator",displayName:"로컬 사용자",sharedDomain:smtpOnly?undefined:process.env.POSTROOM_DOMAIN,mailHost:smtpOnly?undefined:process.env.POSTROOM_MX,bridgeKey:process.env.POSTROOM_BRIDGE_KEY,adminId:"local-operator"});
+    const answer=await mailApi(request,{db,direct,desktop,storage,peer,dns:systemDNS,confirmLocal:protectedCopy.matches,checkAttachments,cloud:{...(cloud?.snapshot()||{enabled:false}),disk:space(data),backup:health?backupService.status():undefined,maintenance:health?await monitor.status():undefined,recovery:health?protectedCopy.usage():undefined},inboundOnly,owner:"local-operator",displayName:"로컬 사용자",sharedDomain:smtpOnly?undefined:process.env.POSTROOM_DOMAIN,mailHost:smtpOnly?undefined:process.env.POSTROOM_MX,bridgeKey:process.env.POSTROOM_BRIDGE_KEY,adminId:"local-operator"});
     res.writeHead(answer.status,Object.fromEntries(answer.headers));res.end(Buffer.from(await answer.arrayBuffer()));return;
   }
   assets(req,res,url);
@@ -214,6 +250,9 @@ server.listen(port,"127.0.0.1",()=>{
  if(managed)process.send({type:'ready',origin,ticket});
  else console.log("Srebi  "+origin);
  const check=()=>monitor.tick().catch(()=>console.warn('메일 점검 상태를 확인하세요.'));
+ const daily=async()=>{try{await backupService.tick()}catch{console.warn('기기 백업을 확인하세요.')}};
+ daily();
+ setInterval(daily,900000).unref();
  check();
  setInterval(check,900000).unref();
  if(direct.allow)setInterval(()=>direct.tick().catch(()=>console.warn("발송 상태를 확인하세요.")),3000).unref();

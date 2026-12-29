@@ -63,3 +63,24 @@ test('quarantined content is absent from search, favorites, attachment filters a
  const html=ui.messages({records:mail,folder:'quarantine',flags,filter:'all',query:'',db:{},me:{addresses:[]}});
  assert.doesNotMatch(html,/secret|unsafe\.zip|classified|data-star=/);
 });
+
+test('GitHub release links cover the desktop builds and recovery kit without an external site',()=>{
+ const root=fileURLToPath(new URL('../',import.meta.url));
+ const read=name=>projectFile(root,name).toString('utf8');
+ const version=JSON.parse(read('package.json')).version;
+ const release='https://github.com/rozeta/srebi/releases/download/v'+version+'/';
+ const readme=read('README.md');
+ for(const asset of ['Srebi-'+version+'-mac-arm64.dmg','Srebi-'+version+'-windows-x64-setup.exe',
+  'srebi_'+version+'-1_amd64.deb','srebi-source.zip','srebi-recovery.zip','SHA256SUMS']){
+  assert.ok(readme.includes('('+release+asset+')'),asset);
+ }
+ const list=new Set([...sourceFiles,...webFiles]);
+ for(const doc of ['README.md','INSTALL.md','PRIVACY.md','BACKUP.md']){
+  const body=read(doc);
+  assert.doesNotMatch(body,/https?:\/\/(?:www\.)?srebi\.com\b/i);
+  for(const [,url] of body.matchAll(/\]\(([^)]+)\)/g)){
+   if(!url.startsWith('https://')&&!url.startsWith('#'))assert.ok(list.has(url.split('#')[0]),url);
+  }
+ }
+ assert.ok(![...list].some(name=>/(srebi-desktop|google-desktop|client_secret.*)\.json$|\.srebi(-key)?$|\.sealed$/.test(name)));
+});

@@ -1,5 +1,5 @@
 import {projectFile,webFiles,starterNames} from '../scripts/files.mjs';
-import {starterZip} from "../scripts/pack.mjs";
+import {starterZip,rescueZip} from "../scripts/pack.mjs";
 import {fileURLToPath} from "node:url";
 import {resolve,extname} from "node:path";
 const root=fileURLToPath(new URL("../public/",import.meta.url));
@@ -16,6 +16,11 @@ export function shield(res){
 export function assets(req,res,url){
   if(req.method!=="GET"&&req.method!=="HEAD"){res.writeHead(405).end();return}
   const name=url.pathname==="/"?"/index.html":decodeURIComponent(url.pathname);
+  if(name==='/downloads/srebi-recovery.zip'){
+   res.setHeader('Content-Type','application/zip');
+   res.setHeader('Content-Disposition','attachment; filename="srebi-recovery.zip"');
+   res.end(req.method==='GET'?rescueZip():undefined);return;
+  }
   const download=starterNames.some(file=>name==='/downloads/'+file);
   if(!download&&!webFiles.includes('public'+name)){res.writeHead(404).end("Not found");return}
   res.setHeader("Content-Type",types[extname(name)]);

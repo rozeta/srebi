@@ -1,4 +1,4 @@
-# Srebi Desktop 0.18.0
+# Srebi Desktop 0.19.0
 
 무료 개인 메일 앱입니다. 설치 파일에 메일 화면, 로컬 처리 프로그램, Node.js, Python, MCP 서버가 들어갑니다. 사용자의 계정, 메일, 도메인, 서비스 설정과 키는 배포하지 않습니다. 별도 회원가입, 공용 발송 계정, 자동 시작 서비스, 업데이트 서버가 없습니다.
 
@@ -15,6 +15,8 @@ macOS와 Linux의 직접 송수신 화면에서 **이동 중 연결 끊김 시�
 선택 실험인 기기 간 메일은 양쪽에서 같은 규격과 OpenSSL 명령을 사용할 수 있어야 합니다. [설정과 한계](../selfhost/peer/README.md)를 먼저 확인하세요. 이 기능 전용으로 도메인 MX를 바꿀 필요가 없습니다.
 
 ## 설치와 실행
+
+[GitHub Release 0.19.0](https://github.com/rozeta/srebi/releases/tag/v0.19.0)에서 운영체제에 맞는 설치 파일과 SHA256SUMS를 받습니다. [체크섬 대조 방법](../INSTALL.md)을 확인하세요. 설치한 앱에서는 **설정 → 메일함과 보안 → 자동 백업과 재해 복구**를 열어 Google Drive 또는 폴더를 선택합니다. 복구 ZIP은 같은 GitHub 릴리스나 앱의 **독립 복구 도구 저장**에서 받을 수 있습니다. [복구 방법](../BACKUP.md) · [개인정보처리방침](../PRIVACY.md)
 
 | 시스템 | 설치 방법 |
 |---|---|
@@ -53,9 +55,15 @@ npm run desktop:build
 python3 desktop/release.py
 ```
 
-한 시스템만 빌드하는 경우 fetch와 build 각각에 `-- darwin-arm64`, `-- win32-x64` 또는 `-- linux-x64`를 지정합니다. release.py는 세 대상이 모두 필요합니다. 각 대상의 결과는 outputs/Srebi-0.18.0 아래에 생성됩니다. 빌드용 입력은 outputs/desktop-cache에 내려받고 [고정한 해시](runtimes.json)와 대조합니다. 버전 변경 시 공식 배포본과 체크섬을 검증하고 각 운영체제의 테스트를 다시 수행해야 합니다.
+한 시스템만 빌드하는 경우 fetch와 build 각각에 `-- darwin-arm64`, `-- win32-x64` 또는 `-- linux-x64`를 지정합니다. release.py는 세 대상이 모두 필요합니다. 각 대상의 결과는 outputs/Srebi-0.19.0 아래에 생성됩니다. 빌드용 입력은 outputs/desktop-cache에 내려받고 [고정한 해시](runtimes.json)와 대조합니다. 버전 변경 시 공식 배포본과 체크섬을 검증하고 각 운영체제의 테스트를 다시 수행해야 합니다.
 
-배포할 소스는 npm run build로 생성한 public/downloads/srebi-starter.zip만 사용하세요. 새 디렉터리에 풀어 검토한 뒤 별도 저장소로 공개할 수 있습니다. 개인 작업 폴더 전체를 올리지 마세요. 앱의 설치 가이드에서 같은 버전의 소스를 받을 수 있습니다. 웹 안내와 다운로드 자료만 제공하려면 outputs/Srebi-0.18.0 안의 검토한 정적 파일만 사용하세요. 메일 관리 서버를 공개하지 마세요.
+배포할 소스는 npm run build로 생성한 public/downloads/srebi-starter.zip만 사용하세요. 새 디렉터리에 풀어 검토한 뒤 별도 저장소로 공개할 수 있습니다. 개인 작업 폴더 전체를 올리지 마세요. 앱의 설치 가이드에서 같은 버전의 소스를 받을 수 있습니다. 웹 안내와 다운로드 자료만 제공하려면 outputs/Srebi-0.19.0 안의 검토한 정적 파일만 사용하세요. 메일 관리 서버를 공개하지 마세요.
+
+## Google Drive 일반 모드 빌드
+
+공개 소스에는 OAuth 클라이언트 등록 파일이나 사용자 토큰이 없습니다. 기본 빌드는 독립 모드입니다. Srebi 배포 담당자는 Google에서 받은 데스크톱 JSON을 소스 밖에 소유자 전용 파일로 두고 빌드할 때만 `SREBI_DESKTOP_CLIENT_FILE`에 파일의 절대 경로를 지정합니다. 빌드는 등록한 프로젝트의 데스크톱 클라이언트 ID, 클라이언트 구성 값과 프로젝트 ID만 앱 리소스에 넣습니다. 웹 서버용 비밀키, 사용자의 개인 프로젝트 JSON, 승인 코드, 토큰, 복구 코드나 계정 주소를 넣지 마세요.
+
+설치형 앱의 구성 값은 추출할 수 있습니다. 클라이언트 소유권이나 사용자 신원에 대한 증명으로 쓰지 마세요. 로그인은 기본 브라우저, 임시 루프백 콜백, 일회성 state 및 PKCE를 사용합니다. 범위는 `drive.file`만 허용합니다. 소스와 배포 파일을 별도로 관리하고 배포 전 Google의 [설치형 앱 안내](https://developers.google.com/identity/protocols/oauth2/native-app)와 [OAuth 정책](https://developers.google.com/identity/protocols/oauth2/policies)을 확인하세요. 재배포자는 자신의 앱 등록과 정책 페이지를 준비하고 빌드 전에 `selfhost/backup/desktop-client.sha256`을 교체하세요. 이 파일은 프로젝트 ID, 줄바꿈 하나(LF), 데스크톱 클라이언트 ID를 순서대로 연결한 UTF-8 바이트의 SHA-256입니다. 마지막 줄바꿈과 클라이언트 시크릿은 계산에 포함하지 않습니다. 빌드와 앱 실행 시 이 값을 확인해 다른 프로젝트의 등록 파일을 실수로 배포하지 않도록 합니다.
 
 ## 라이선스
 

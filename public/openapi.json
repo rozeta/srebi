@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Srebi personal mail",
-    "version": "0.18.0",
+    "version": "0.19.0",
     "description": "Hosted calls use a signed-in session. Local operator requests use P-256 signatures from one enrolled browser. The local service validates origin, method, path, request body, timestamp and nonce. Bridge endpoints require separate bearer authentication. AI clients use the local stdio MCP process described in AI.md. Browser approval endpoints are internal."
   },
   "servers": [
@@ -981,7 +981,7 @@
                   "checkPtr": {
                     "type": "boolean",
                     "default": false,
-                    "description": "With user consent, check reverse and forward DNS for the public IP observed by the Gmail MX. No DNS changes or signing key required."
+                    "description": "With user consent, check reverse and forward DNS for the public source identified on the selected MX connection. No DNS changes or signing key required."
                   }
                 },
                 "required": [
@@ -1009,6 +1009,18 @@
                     },
                     "detail": {
                       "type": "string"
+                    },
+                    "evidence": {
+                      "type": "string",
+                      "enum": [
+                        "echo",
+                        "interface",
+                        "ptr",
+                        "silent",
+                        "invalid",
+                        "ambiguous"
+                      ],
+                      "description": "Source of the address on this connection or the reason it could not be identified. A local interface address is distinct from a receiver observation. Missing or ambiguous IP evidence is not an SMTP rejection or approval to send."
                     },
                     "observed": {
                       "type": [

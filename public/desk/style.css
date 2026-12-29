@@ -435,3 +435,7 @@ main.page-compose{padding-bottom:0}
 #blockForm~.domainRow strong{overflow-wrap:anywhere}
 #blockForm~.domainRow button{margin-left:auto;flex:none}
 @media(max-width:590px){#blockForm{flex-wrap:wrap}#blockForm label{width:100%}}
+
+.autoBackup{overflow-wrap:anywhere}.backupModes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px;margin:18px 0}
+.backupModes section{border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.backupModes .actions,.autoBackup .actions{flex-wrap:wrap;gap:8px}.backupModes section>button{margin-top:8px}

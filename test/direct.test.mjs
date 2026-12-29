@@ -16,7 +16,7 @@ import {provider,respond,checkReceipt} from '../selfhost/direct/permission.mjs';
 const domain='example.org',host='mail.example.org',ip='93.184.216.34',from='jun@'+domain,to='me@example.com';
 const temp=t=>{const d=mkdtempSync(join(tmpdir(),'pr-test-'));t.after(()=>rmSync(d,{recursive:true,force:true}));return d};
 const msg=()=>({id:crypto.randomUUID(),from,to,subject:'테스트 ✓',body:'안녕!\n.\n다음 줄',attachments:[{name:'실험.txt',data:'dGVzdA=='}]});
-async function setup(t){
+async function setup(t,probeFixture){
   const root=temp(t),db=openStore(':memory:');t.after(()=>db.close());
   const txt=new Map(),seen=[];
   let clock=Date.now(),deliver=()=>({state:'accepted',stage:'final',code:250});
@@ -25,7 +25,7 @@ async function setup(t){
   const run=async task=>{
     if(task.action==='render')return python(task);
     seen.push(task);
-    if(task.action==='probe')return {state:'connected',stage:'tls',observed:ip};
+    if(task.action==='probe')return probeFixture||{state:'connected',stage:'tls',observed:ip};
     return deliver(task);
   };
   const direct=engine({db,root,dns,clock:()=>clock,run});
@@ -201,7 +201,16 @@ test('actual loopback SMTP + STARTTLS, Korean MIME, DKIM signature, SMTP states 
   assert.equal(loop({...task,action:'probe'},'parentheses').observed,task.source);
   assert.equal(loop({...task,action:'probe'},'ambiguous').observed,null);
   assert.equal(loop({...task,action:'probe'},'bare').observed,task.source);
+  assert.equal(loop({...task,action:'probe'},'port').observed,task.source);
+  assert.equal(loop({...task,action:'probe',verifiedPtr:'user.isp.test'},'ptr').evidence,'ptr');
+  assert.equal(loop({...task,action:'probe',verifiedPtr:'other.isp.test'},'ptr').observed,null);
+  for(const [scenario,expected] of [['ambiguous','ambiguous'],['invalid','invalid'],['capability','silent']]){
+    const result=loop({...task,homeUntil:Date.now()+60000},scenario);
+    assert.equal(result.stage,'home-unknown');assert.equal(result.evidence,expected);
+    assert.ok(!result.commands.includes('mail'));
+  }
   const silent=loop({...task,action:'probe'},'no-echo');
+  assert.equal(silent.evidence,'silent');
   assert.equal(silent.state,'connected');assert.equal(silent.observed,null);
   const stopped=loop({...task,homeUntil:Date.now()+60000},'no-echo');
   assert.equal(stopped.stage,'home-unknown');assert.ok(!stopped.commands.includes('mail'));
@@ -327,4 +336,14 @@ test('A consented line check resolves only the chosen provider. No send and no a
  }
  assert.deepEqual(seen.map(x=>x.mx),['mx.naver.com','mx.outlook.com','mx.yahoo.com','mx.gmail.com']);
  assert.ok(seen.every(x=>x.action==='probe'&&!x.wire&&!x.to));
+});
+
+test('Silent receivers expose a reason without leaking greetings or authorizing a send',async t=>{
+ const {call,seen}=await setup(t,{state:'connected',stage:'tls',observed:null,evidence:'silent',raw:'secret test greeting'});
+ const probe=await call('direct/probe',{domain,receiver:'naver.com',consent:true,checkPtr:true});
+ assert.equal(probe.evidence,'silent');
+ assert.equal(probe.observed,null);
+ assert.equal(probe.ptr.state,'unobserved');
+ assert(!JSON.stringify(probe).includes('secret test greeting'));
+ assert.deepEqual(seen.map(task=>task.action),['probe']);
 });

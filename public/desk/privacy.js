@@ -1,3 +1,4 @@
+import {backupPanel} from './backup-ui.js';
 import {recordPart} from './maintenance.js';
 import {backup,restore} from './vault.js';
 import {fileBytes} from './attachments.js';
@@ -34,7 +35,7 @@ export function settings(db,me,copyWarning){
  (s?.enabled?'<span>'+(s.errors?'수신 재시도 대기':'자동 수신 · '+latest)+(s.screened?' · 일반 발신자 허용':' · 지정 발신자만')+' · 최대 '+(s.offlineDays===30?30:7)+'일 보관</span>':'')+
  (s?.enabled?'<span>'+(s.scanner?'첨부 검사 · TXT, PNG, JPG, PDF, DOCX, XLSX':'첨부 검사기 없음 · 수신 첨부 차단')+'</span>':'')+
  (db?.password?'<button class="quiet" data-act="lock">지금 잠금</button>':'')+
- '</div>'+capacity(db,s?.recovery,me.travel,s)+'<details class="backup"><summary>암호 설정과 백업·복원</summary><p class="hint">메일함을 이 브라우저에서 암호화해요. 별도 암호는 현재 브라우저 메일함에만 적용돼요. 설정하면 새로 열 때와 10분간 활동이 없을 때 잠겨요. 읽음, 별표, 보관, 나중에 보기 표시는 현재 메일함에만 암호화해 저장해요. 편지 백업에는 이 표시와 개인키가 포함되지 않아요. '+(me.travel?'새로 받은 편지의 복구 사본은 내 서버에서 암호화해요. 초안과 보낸 편지는 여기서 별도로 백업하세요.':'로컬 앱은 편지와 초안의 복구 사본도 이 컴퓨터에 별도로 암호화해요. 메일함 암호와 별개로 운영체제 계정에서 복구할 수 있어요.')+'</p><div class="actions"><button class="quiet" data-act="protect">'+(db?.password?'암호 변경':'잠금 암호 설정')+'</button><button class="quiet" data-act="backup">암호화 백업</button><label class="quiet">파일에서 복원<input type="file" id="restore" accept="application/json" hidden></label></div></details>';
+ '</div>'+backupPanel(me)+capacity(db,s?.recovery,me.travel,s)+'<details class="backup"><summary>암호 설정과 백업·복원</summary><p class="hint">메일함을 이 브라우저에서 암호화해요. 별도 암호는 현재 브라우저 메일함에만 적용돼요. 설정하면 새로 열 때와 10분간 활동이 없을 때 잠겨요. 아래 수동 백업에는 읽음·별표 같은 표시와 개인키가 포함되지 않아요. 자동 백업을 켜면 표시 설정도 암호화해 저장해요. '+(me.travel?'새로 받은 편지의 복구 사본은 내 서버에서 암호화해요. 초안과 보낸 편지는 여기서 별도로 백업하세요.':'로컬 앱은 편지와 초안의 복구 사본도 이 컴퓨터에 별도로 암호화해요. 메일함 암호와 별개로 운영체제 계정에서 복구할 수 있어요.')+'</p><div class="actions"><button class="quiet" data-act="protect">'+(db?.password?'암호 변경':'잠금 암호 설정')+'</button><button class="quiet" data-act="backup">암호화 백업</button><label class="quiet">파일에서 복원<input type="file" id="restore" accept="application/json" hidden></label></div></details>';
 }
 export function backupParts(records){
  const groups=[];let group=[],size=0;

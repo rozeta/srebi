@@ -16,6 +16,10 @@ test('desktop pins requests and the MCP configuration to its private local origi
  assert.ok(isLocal(origin+'/#inbox'));
  for(const path of ['http://127.0.0.1:4317/',origin+'.example','https://example.net','file:///index.html',origin+'@example.net','blob:'+origin+'/id','http://name@127.0.0.1:4318/'])assert.equal(isLocal(path),false);
  assert.ok(mayLoad('blob:'+origin+'/id'));
+ for(const path of ['/downloads/srebi-starter.zip','/downloads/srebi-recovery.zip'])assert.ok(policy.mayDownload(origin+path));
+ assert.ok(policy.mayDownload('blob:'+origin+'/id'));
+ for(const url of [origin+'/downloads/other.zip',origin+'/downloads/srebi-recovery.zip?x=1',
+   'https://example.org/downloads/srebi-recovery.zip','blob:http://127.0.0.1:4317/id',origin+'/api/v1/local/backup'])assert.equal(policy.mayDownload(url),false);
  assert.ok(!mayLoad('https://example.net/pixel'));
  assert.ok(!ready({origin,type:'ready',ticket:'bad'}));
  assert.ok(!ready({origin:'https://example.net',type:'ready',ticket:'a'.repeat(64)}));
@@ -54,6 +58,15 @@ test('only the owning desktop window receives the shell and browser signatures a
  assert.equal(home.status,200);
  assert.equal((await home.text()).includes(info.ticket),false);
  assert.equal((await fetch(base+'/api/v1/state',{headers})).status,403);
+ const recoveryURL=base+'/downloads/srebi-recovery.zip';
+ assert.equal((await fetch(recoveryURL)).status,403);
+ const recovery=await fetch(recoveryURL,{headers});
+ assert.equal(recovery.status,200);
+ assert.equal(recovery.headers.get('content-type'),'application/zip');
+ assert.equal(recovery.headers.get('cache-control'),'no-store');
+ const {rescueZip}=await import('../scripts/pack.mjs');
+ assert.deepEqual(Buffer.from(await recovery.arrayBuffer()),rescueZip());
+ assert.equal((await fetch(base+'/downloads/srebi-desktop.json',{headers})).status,404);
  child.disconnect();
  assert.equal((await exited)[0],0);
 });

@@ -1,3 +1,4 @@
+import {kit} from './rescue-kit.mjs';
 import {sourceFiles,webFiles,projectFile} from './files.mjs';
 const table=Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0);return n>>>0;});
 function crc(bytes){let n=0xffffffff;for(const x of bytes)n=(n>>>8)^table[(n^x)&255];return(n^0xffffffff)>>>0;}
@@ -5,6 +6,10 @@ export function recoveryZip(root){
  const files=new Map([['LICENSE','LICENSE']]);
  for(const file of sourceFiles)if(file.startsWith('lib/mail-recovery/'))files.set(file.slice('lib/mail-recovery/'.length),file);
  return zip([...files.keys()].sort(),path=>projectFile(root,files.get(path)),false);
+}
+export function rescueZip(){
+ const files=kit();
+ return zip([...files.keys()].sort(),name=>Buffer.from(files.get(name)),false);
 }
 export function starterZip(root){
  return zip([...sourceFiles,...webFiles].sort(),path=>projectFile(root,path),false);

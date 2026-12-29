@@ -66,3 +66,11 @@ __pycache__/
 **/home.card
 **/away.card
 **/cloud.json.pending
+
+# Private backup material
+*.srebi-key
+*.srebi
+client_secret*.json
+
+srebi-desktop.json
+google-desktop.json

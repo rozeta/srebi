@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-DIGEST_GOES_HERE'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오프라인 메일 복구</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182f37;background:#f4f7f6;font:16px/1.65 system-ui,sans-serif;word-break:keep-all}main{max-width:780px;margin:6vh auto;padding:0 20px}
+small{color:#0d675f;letter-spacing:.06em;font-weight:700}h1{font-size:clamp(26px,5vw,36px);margin:.35em 0}p{color:#455b60;margin:8px 0 16px}section{background:white;border:1px solid #d7e1e0;padding:24px;border-radius:16px;margin:18px 0}
+label{display:block;font-weight:650}input{display:block;width:100%;padding:12px;border:1px solid #9bb1b2;border-radius:8px;margin:6px 0 17px;font-size:16px}button{border:0;border-radius:9px;background:#08665e;color:white;font:inherit;cursor:pointer;padding:10px 16px;margin:3px 8px 3px 0}button:disabled{opacity:.5}summary{cursor:pointer;padding:12px 0;overflow-wrap:anywhere}details{border-bottom:1px solid #dfe6e7}pre{white-space:pre-wrap;font:inherit;overflow-wrap:anywhere}output{display:block;margin-top:12px;font-weight:600}#list{max-height:55vh;overflow:auto}#filter{margin-top:20px}.alt{color:#125b55;background:#e5f1ef}
+</style></head>
+<body><main><small>SREBI　/　OFFLINE RECOVERY</small>
+<h1>내 메일 다시 열기</h1>
+<p>이 파일 하나로 복구할 수 있어요. 인터넷을 끊고 열어도 돼요. 신뢰할 수 있는 기기에서만 사용하세요.</p>
+<section><label>1　백업 파일<input type="file" id="archive" accept=".srebi"></label>
+<label>2　복구 코드 파일<input type="file" id="codeFile" accept=".srebi-key,.txt"></label>
+<details><summary>종이에 보관한 코드 직접 입력</summary><input type="password" id="code" aria-label="복구 코드" autocomplete="off" maxlength="128"></details>
+<p>Google 비밀번호는 입력하지 마세요. 백업과 함께 만든 64자리 코드가 필요해요.</p>
+<button id="unlock">검증하고 열기</button><button id="close" class="alt">잠그기</button><output id="notice" role="status"></output></section>
+<section id="results" hidden><strong id="summary"></strong><p>다운로드한 편지는 암호화되지 않아요. 첨부파일을 열기 전에 검사하세요. EML은 보관된 내용으로 다시 만든 편지예요.</p>
+<button id="prefs" class="alt">설정 저장</button><input id="filter" type="search" placeholder="제목 또는 보낸 사람 검색" aria-label="검색"><div id="list"></div></section>
+<p>이 도구는 로그인, 서버, 도메인 없이 동작해요. 복구를 마치면 잠그고 창을 닫으세요.</p>
+</main><script type="module">OFFLINE_SOURCE</script></body></html>

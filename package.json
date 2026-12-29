@@ -2,12 +2,15 @@
   "name": "srebi-web",
   "private": true,
   "type": "module",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "engines": {
     "node": ">=22.13.0"
   },
   "scripts": {
     "srebi": "node scripts/quickstart.mjs",
+    "backup": "node scripts/backup.mjs",
+    "drive": "node scripts/link-drive.mjs",
+    "rescue": "node scripts/rescue-kit.mjs",
     "standalone": "node selfhost/start.mjs --smtp-only",
     "pilot": "node scripts/pilot.mjs",
     "release:local": "node scripts/release.mjs",

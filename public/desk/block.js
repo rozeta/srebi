@@ -19,6 +19,6 @@ export function applyBlock(m,blocked){
 }
 export function blockPanel(blocked,esc){
  const rows=[...blocked].sort().map(d=>'<div class="domainRow"><strong>'+esc(d)+'</strong><button type="button" class="quiet" data-unblock="'+esc(d)+'">차단 해제</button></div>').join('');
- return '<section class="box pref"><h2>발신 도메인 차단</h2><p class="hint">이 도메인과 하위 도메인에서 온 메일을 격리함으로 옮겨요. 기존 메일에도 적용되며, 해제하면 이 규칙으로만 격리된 메일이 돌아옵니다. 목록은 이 기기에만 저장돼요.</p>'+
+ return '<section class="box pref"><h2>발신 도메인 차단</h2><p class="hint">이 도메인과 하위 도메인에서 온 메일을 격리함으로 옮겨요. 기존 메일에도 적용되며, 해제하면 이 규칙으로만 격리된 메일이 돌아옵니다. 자동 백업을 켜면 목록도 암호화해 백업해요.</p>'+
  '<form id="blockForm"><label for="blockDomain">발신 도메인</label><input name="domain" id="blockDomain" type="text" required maxlength="254" autocomplete="off" spellcheck="false" placeholder="example.org"><button type="submit" class="quiet">차단</button></form>'+rows+'</section>';
 }

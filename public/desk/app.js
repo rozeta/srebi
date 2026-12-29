@@ -1,3 +1,4 @@
+import {restoreBackup,restoreVerified} from './backup-ui.js';
 import {verifyFiles} from './maintenance.js';
 import {nextStep} from './getting-started.js';
 import {library} from './library.js';
@@ -13,7 +14,7 @@ import {nativePanel} from './native.js';
 import {pathPanel} from "./paths.js";
 import {labPanel} from "./lab.js";
 import {directPanel,offerSPF} from "./direct.js";
-import {applyChanges,marksFrom,demoMailbox,fileTypes,shortcutKey,term} from './workspace.js';
+import {markData,applyChanges,marksFrom,demoMailbox,fileTypes,shortcutKey,term} from './workspace.js';
 import {visible,mailboxViews,folders,folderFrom,folderLink,friendly,glyphs} from './mailbox.js';
 const main=document.querySelector("#main");
 const shapes={...glyphs,home:'<path d="m3 11 9-8 9 8v10h-6v-7H9v7H3z"/>',globe:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',at:'<circle cx="12" cy="12" r="4"/><path d="M16 8v6c0 3 5 3 5-2a9 9 0 1 0-4 7"/>',inbox:'<path d="m3 13 3-8h12l3 8v6H3z"/><path d="M3 13h5l2 3h4l2-3h5"/>',plus:'<path d="M12 5v14M5 12h14"/>',book:'<path d="M3 4c4-1 7 0 9 2 3-2 6-3 9-2v15c-3-1-6 0-9 2-3-2-6-3-9-2zM12 6v15"/>',external:'<path d="M14 3h7v7m0-7-10 10M10 5H4v15h15v-6"/>',copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V3H3v13h5"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',write:'<path d="m4 16-1 5 5-1L20 8l-4-4zM13 7l4 4"/>',disk:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M7 20h10M12 17v3"/>',check:'<path d="m4 12 5 5L20 6"/>',mail:'<rect x="2" y="5" width="20" height="15" rx="2"/><path d="m2 6 10 8L22 6"/>',link:'<path d="m10 14 4-4m-6 3-1 1a3 3 0 0 0 4 5l3-3m-4-8 3-3a3 3 0 0 1 5 4l-2 2"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',refresh:'<path d="M20 10a8 8 0 1 0-1 8M20 4v6h-6"/>'};
@@ -45,6 +46,7 @@ async function api(path,body,binary=false){
   if(r.ok)connection(true);
   else if([403,502,504].includes(r.status))connection(false);
  }
+ if(binary==='recovery'&&r.ok&&r.headers.get('Content-Type')==='application/json')return await r.json();
  if(binary&&r.ok){
   if(r.headers.get('Content-Type')!=='application/octet-stream')throw Error('원본을 확인할 수 없어요.');
   return await r.blob();
@@ -85,11 +87,24 @@ async function catchUp(){
  }
  copyWarning=false;
 }
+let prefsTimer,lastPrefs='';
+function backupPrefs(){return {...markData(flags),delay:delaySeconds()}}
+function queuePrefs(){
+ if(demo||me.travel||!me.cloud?.backup?.enabled||!db||db.locked)return;
+ clearTimeout(prefsTimer);
+ prefsTimer=setTimeout(async()=>{
+  if(demo||me.travel||!me.cloud?.backup?.enabled||!db||db.locked)return;
+  const prefs=backupPrefs(),key=JSON.stringify(prefs);
+  if(lastPrefs===key)return;
+  try{me.cloud.backup=await api('local/backup',{action:'prefs',prefs});lastPrefs=key}
+  catch{toast('자동 백업에 표시 설정을 저장하지 못했어요.')}
+ },500);
+}
 async function reload(){
  if(db.locked)return;
  const [prefs,all]=await Promise.all([db.marks(),db.all(true)]);
  if(db.locked)return;
- flags=prefs;
+ flags=prefs;queuePrefs();
  originals=all.map(m=>m.folder==='inbox'?incoming(m):m).sort((a,b)=>b.created-a.created);
  records=originals.map(m=>applyBlock(m,flags.blocked));
 }
@@ -377,7 +392,7 @@ async function changeMarks(changes,label,allowUndo=true,close=false){
   else{
    const result=await store.marks('batch',changes);
    if(store!==db||store.locked)return;
-   flags=result.state;undo=result.undo;
+   flags=result.state;queuePrefs();undo=result.undo;
    records=originals.map(m=>applyBlock(m,flags.blocked));
   }
   if(tour!==demo)return;
@@ -463,7 +478,7 @@ async function saveMark(field,id,value){
  const store=db;
  if(!store||store.locked)return;
  const update=await store.marks(field,id,value);
- if(db===store&&!db.locked)flags=update;
+ if(db===store&&!db.locked){flags=update;queuePrefs()}
 }
 
 function defaultFrom(){
@@ -592,7 +607,7 @@ function docs(){
  '<section class="box pref"><h2>처음 시작하기</h2><p class="hint">내 도메인에 TXT 확인값을 추가해 소유권을 확인한 뒤 주소를 만드세요. 실제 발송과 수신은 각각 설정이 필요해요. 파일을 보내고 받으려면 최신 서명이 있는 ClamAV를 설치하세요.</p><div class="actions">'+btn('domains','도메인 연결','globe')+btn('settings','보안 및 백업','shield','quiet')+'</div></section>'+
  '<section class="box pref"><h2>기존 브라우저 사용자</h2><p class="hint">브라우저 메일함과 앱 메일함은 따로 보관합니다. 기존 주소와 메일은 등록한 브라우저에 남아 있어요. 도움말 메뉴에서 기존 메일함 주소를 복사할 수 있어요. 등록을 초기화하거나 키를 옮기지 마세요.</p></section>'+
  '<section class="box pref"><h2>AI 연결</h2><p class="hint">상단 AI 메뉴에서 클라이언트 설정을 복사하세요. 도구를 등록한 다음, 직접 요청한 연결 코드와 필요한 권한만 승인하세요. AI의 초안은 직접 검토한 뒤 보내세요.</p>'+btn('ai','연결 관리','spark','quiet')+'</section>'+
- '<section class="box pref"><h2>오픈소스</h2><p class="hint">Srebi 0.18 · AGPL-3.0-only · © 2026 Srebi contributors<br>별도의 보증 없이 제공해요. 소스 ZIP에 전체 라이선스와 빌드 안내가 들어 있어요.</p><a class="quiet" download href="/downloads/srebi-starter.zip">이 버전의 소스 다운로드</a></section>';
+ '<section class="box pref"><h2>오픈소스</h2><p class="hint">Srebi 0.19 · AGPL-3.0-only · © 2026 Srebi contributors<br>별도의 보증 없이 제공해요. 소스 ZIP에 전체 라이선스와 빌드 안내가 들어 있어요.</p><a class="quiet" download href="/downloads/srebi-starter.zip">이 버전의 소스 다운로드</a></section>';
  return crumb("설치 가이드")+title("Srebi 설치 가이드","먼저 설치 폴더에서 npm run onboard로 복구를 시험하세요. 실제 메일과 DNS는 그대로예요.")+startGuide()+`<div class="grid2 docs"><section class="box"><h2>Codex·Claude로 시작</h2><p class="hint">아래 요청을 복사해 작업 중인 에이전트에 붙여 넣으세요.</p><pre class="blockcode">${esc(installText())}</pre><button class="quiet" data-copy="${esc(installText())}">${icon("copy")} 설치 요청 복사</button><h2 style="margin-top:26px">직접 실행</h2><p class="hint">Node.js 22.13 이상과 Python 3.10 이상이 필요해요. Mac에서는 ZIP을 푼 뒤 Start Srebi.command를 열면 돼요. 터미널에서는 아래 명령으로 실행하세요.</p><pre class="blockcode">npm run srebi</pre><a class="btn" href="/downloads/srebi-starter.zip" download>${icon("download")} 설치 패키지 받기</a></section><section class="box"><h2>연결 순서</h2><ol><li>도메인을 입력해 TXT 확인값을 발급해요.</li><li>DNS에서 확인값을 등록하고 소유권을 인증해요.</li><li>주소를 만들고 이 기기의 직접 발송 설정을 확인해요.</li><li>허용된 회선에서 본인 소유의 다른 메일함과 한 통을 주고받아 확인해요.</li></ol><p class="hint">개별 발송은 고정 IP 없이도 가능해요. 직접 발송이 허용된 회선에서 상대 서버가 확인한 IPv4와 역방향 DNS가 일치해야 해요. 수신은 별도 설정하세요. <a class="docLink" href="#paths">전송 시험</a>에서 기기 내부 왕복과 HMTP 지원 여부를 확인할 수 있어요.</p><div class="rowActions" style="margin-top:18px">${me.protected?'<a class="docLink" href="#ai">AI 연결과 권한</a>':""}<a class="docLink" href="/llms.txt">에이전트 문서</a><a class="docLink" href="/openapi.json">OpenAPI</a></div></section></div>`+setupMail()+workspaceGuide();}
 const assistant=aiPanel({api,esc,toast,materialize:f=>db.materialize(f),draw:()=>paint(),state:()=>({me,records,ready:readyFor,
  open:!!db&&!db.locked&&me.protected&&!locking&&(!db.password||Date.now()-activity<600000)}),
@@ -803,6 +818,34 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   return;
  }
  if(demo&&act!=='unlock')return;
+ if(act==='backup-control'&&e.isTrusted&&!db.locked&&!me.travel){
+  const action=b.dataset.command;
+  if(action.startsWith('disconnect-')&&!confirm('이 기기의 해당 Google 연결 정보를 지울까요? 기존 Drive 파일은 유지돼요. Google 계정의 연결 관리에서도 권한을 취소할 수 있어요.'))return;
+  if(action==='add-folder'&&!confirm('홈 폴더의 Srebi-Backups에 암호화 사본을 저장할까요? 같은 디스크의 고장에는 대비할 수 없어요.'))return;
+  b.disabled=true;
+  const store=db;
+  try{
+   if(action==='recover-standard'){
+    toast('Google에서 계정을 선택하세요. 백업을 열어도 자동 저장은 켜지지 않아요.');
+    const archive=await api('local/backup',{action,approved:true},'recovery');
+    if(db!==store||store.locked)return;
+    if(archive instanceof Blob)await restoreBackup(archive,store);
+    else await restoreVerified(archive,store);
+    if(db===store&&!store.locked){await reload();await catchUp();paint()}
+    return;
+   }
+   if(['now','connect-standard','use-drive','use-standard','add-folder'].includes(action)){
+    await catchUp();if(copyWarning)throw Error('복구 사본 저장부터 확인하세요.');
+   }
+   if(action==='connect-standard')toast('기본 브라우저에서 Google 계정과 Drive 파일 권한을 확인하세요.');
+   const s=await api('local/backup',{action,prefs:backupPrefs(),approved:true});
+   if(db!==store||store.locked)return;
+   me.cloud.backup=s;queuePrefs();paint();
+   const panel=main.querySelector('.autoBackup');if(panel)panel.open=true;
+   toast(s.targets?.some(t=>!t.paused&&t.failed)?'최근 백업이 실패했어요. 저장 위치와 연결을 확인하세요.':action==='now'?'백업 파일을 다시 읽고 검증했어요.':action==='connect-standard'?'Google을 연결하고 자동 백업을 켰어요.':'백업 상태를 갱신했어요.');
+  }catch(err){toast(err.message)}finally{b.disabled=false}
+  return;
+ }
  if(act==='libraryClear'){previousMail.clear();paint();return}
  if(act==='libraryMore'){previousMail.search();return}
  if(act==='maintenance'&&e.isTrusted&&getRoute()==='trust'&&!db.locked&&!me.travel){
@@ -930,7 +973,7 @@ document.addEventListener("change",async e=>{
   try{await previousMail.load(files)}catch(err){toast(err.message)}return;
  }
  if(e.target.name==='sendGrace'&&e.isTrusted){
-  try{localStorage.setItem('srebi-delay',e.target.value);toast('발송 전 취소 시간을 변경했어요.')}catch{toast('설정을 저장할 수 없어요.')}
+  try{localStorage.setItem('srebi-delay',e.target.value);queuePrefs();toast('발송 전 취소 시간을 변경했어요.')}catch{toast('설정을 저장할 수 없어요.')}
   return;
  }
  if((["from","transport"].includes(e.target.name)||e.target.name==='to'&&e.target.tagName==='SELECT')&&e.target.form?.id==="composeForm"){
@@ -941,6 +984,12 @@ document.addEventListener("change",async e=>{
   }else delete composing.peerPin;
   paint();return
  }if(e.target.id==="attach")return addFiles(e.target,[...e.target.files]);
+if(e.target.id==='restore-auto'&&e.isTrusted&&!demo&&!me.travel&&!db.locked){
+ try{await restoreBackup(e.target.files[0],db)}
+ catch(err){toast(err.message)}
+ finally{e.target.value='';if(!db.locked){await reload();await catchUp();paint()}}
+ return;
+}
 if(e.target.id!=="restore")return;
  try{const rows=await upload(e.target.files[0]);
  for(const m of rows)m.imported=true;

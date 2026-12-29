@@ -1,12 +1,32 @@
-# Srebi · local-first email for your own domain
+# Srebi · 내 도메인으로 쓰는 로컬 메일
 
-[한국어](https://srebi.com/) · [English](https://srebi.com/en/) · [Downloads](https://github.com/rozeta/srebi/releases/latest) · [Install with AI](INSTALL.md) · [MCP](AI.md) · [Delivery evidence](COMPATIBILITY.md)
+개인 도메인의 메일을 내 컴퓨터에서 관리하고, 암호화한 사본을 내 폴더나 Google Drive에 저장합니다. **스레비 가입 없이 GitHub에서 설치하고, 앱이 없어도 백업을 열 수 있습니다.**
 
-**0.18 developer alpha** for individuals who want a custom-domain inbox on their own computer. No Srebi account. Optional Cloudflare inbound mail, experimental direct SMTP and a local MCP server for supervised drafts. No promise of inbox placement. Use a secondary address.
+Srebi is a local mail app for your own domain. The [desktop builds](https://github.com/rozeta/srebi/releases/tag/v0.19.0) include optional Google Drive backup. [Source setup](INSTALL.md), [privacy](PRIVACY.md#english), [MCP](AI.md) and [offline recovery](BACKUP.md) are available here.
+
+## 0.19.0 설치 파일 · Downloads
+
+| 내 환경 | GitHub에서 받기 | 시작 방법 |
+| --- | --- | --- |
+| Mac · Apple Silicon | [Mac용 DMG](https://github.com/rozeta/srebi/releases/download/v0.19.0/Srebi-0.19.0-mac-arm64.dmg) | 응용 프로그램 폴더에 복사 |
+| Windows · x64 | [Windows 설치 파일](https://github.com/rozeta/srebi/releases/download/v0.19.0/Srebi-0.19.0-windows-x64-setup.exe) | 설치 후 시작 메뉴에서 실행 |
+| Debian 계열 Linux · amd64 | [Linux용 DEB](https://github.com/rozeta/srebi/releases/download/v0.19.0/srebi_0.19.0-1_amd64.deb) | 패키지 관리자로 설치 |
+| 개발자 · AI 코딩 도구 | [소스 ZIP](https://github.com/rozeta/srebi/releases/download/v0.19.0/srebi-source.zip) | [설치 가이드](INSTALL.md) |
+| 백업만 열기 | [독립 복구 ZIP](https://github.com/rozeta/srebi/releases/download/v0.19.0/srebi-recovery.zip) | 압축을 풀고 `Srebi-Recovery.html` 열기 |
+
+[SHA-256 체크섬](https://github.com/rozeta/srebi/releases/download/v0.19.0/SHA256SUMS)과 비교한 뒤 실행하세요. [설치와 업데이트 안내](desktop/README.md) · [개인정보처리방침](PRIVACY.md) · [보안 제보](SECURITY.md)
+
+개발자 시험판입니다. Mac 앱은 자체 서명했고 Apple 공증은 받지 않았습니다. Windows와 Linux 설치 파일도 공식 배포자 서명이 없습니다. 운영체제 경고를 존중하고 우선 보조 주소로 시험하세요. 기존 브라우저 메일함은 데스크톱과 별도입니다. 업그레이드할 때 원래 폴더와 키, 등록된 브라우저를 유지하세요.
+
+## 첫 백업과 복구
+
+1. **설정 → 메일함과 보안 → 자동 백업과 재해 복구**에서 저장할 곳을 고르세요. 공식 설치 파일에서는 Google 계정으로 연결하거나 내 폴더에 저장할 수 있습니다. 소스로 실행하면 내 폴더 또는 본인의 Google 프로젝트를 쓸 수 있습니다.
+2. 첫 백업이 검증되면 **복구 코드 파일과 독립 복구 ZIP을 별도 매체에 보관**하세요. 앱은 실행 중 하루 한 번 백업합니다. Drive에는 암호화한 파일을 저장하며 Gmail 읽기 권한을 요청하지 않습니다.
+3. 기기를 잃어버렸다면 백업 파일과 별도로 보관한 코드를 준비하세요. 복구 도구는 인터넷 없이 메일과 첨부를 열고 EML로 내보낼 수 있습니다. 도메인 권한과 서명 키는 별도입니다. [백업·복구 안내](BACKUP.md) · [개인정보처리방침](PRIVACY.md#한국어)
 
 ## AI에게 설치 맡기기
 
-> 스레비 메일을 설치해 줘. https://github.com/rozeta/srebi 의 INSTALL.md를 따라 공식 배포본을 검증하고 기존 메일과 설정을 유지한 채 로컬 앱만 실행해 줘.
+> https://github.com/rozeta/srebi 의 INSTALL.md를 읽고 GitHub 릴리스에서 스레비를 설치해 줘. 체크섬을 검증하고 기존 데이터와 등록된 브라우저를 유지해 줘. Google 로그인 백업을 쓰려면 내 운영체제용 공식 설치 파일을 선택해 줘. 최초 연결과 계정 권한 승인은 내가 직접 할게.
 
 In a reviewed source release, use Node.js 22.13+ and Python 3.10+ (`python3`). No npm install.
 

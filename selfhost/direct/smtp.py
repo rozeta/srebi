@@ -66,6 +66,40 @@ def outcome(state, stage, code=0, reply=b""):
             "enhanced": enhanced.group(1).decode("ascii") if enhanced else ""}
 
 
+def source_evidence(reply, bound, data):
+    # Only the first line of the authenticated EHLO reply can describe
+    # the client. Do not use the MX's name or any subsequent capability.
+    line = reply.split(b"\n", 1)[0].split(None, 1)
+    greeting = line[1].strip() if len(line) == 2 else b""
+    candidates = list(re.finditer(
+        rb"\[(?:IPv6:)?([0-9a-f:.]+)\]|\((\d{1,3}(?:\.\d{1,3}){3})(?::\d{1,5})?\)"
+        rb"|(?<![\w.\[:])(\d{1,3}(?:\.\d{1,3}){3})(?::\d{1,5})?(?=[,; \t]|$)",
+        greeting, re.I))
+    if len(candidates) > 1:
+        return None, "ambiguous"
+    if candidates:
+        token = next(x for x in candidates[0].groups() if x)
+        try:
+            ip = ipaddress.ip_address(token.decode("ascii"))
+        except ValueError:
+            return None, "invalid"
+        if ip.version != bound.version or ip.is_unspecified or ip.is_multicast:
+            return None, "invalid"
+        return str(ip), "echo"
+    if re.search(rb"\d+\.\d+\.\d+\.\d+|[\[\]]", greeting):
+        return None, "invalid"
+    # The caller has already verified this exact PTR and its unique forward
+    # answer. Never resolve a host provided by the remote greeting.
+    ptr, source = data.get("verifiedPtr"), data.get("source")
+    if ptr and source and ptr != data["host"] and re.fullmatch(r"[a-z0-9.-]{1,253}", ptr):
+        expected = re.escape(ptr.encode("ascii"))
+        if re.fullmatch(rb"(?:hello|hi)\s+" + expected + rb"\.?(?:, (?:welcome|pleased to meet you))?\s*", greeting, re.I):
+            return source, "ptr"
+    if bound.version == 4 and bound.is_global and not bound.is_multicast:
+        return str(bound), "interface"
+    return None, "silent"
+
+
 def transact(data, *, port=25, context=None, local_test=False):
     ip = ipaddress.ip_address(data["ip"])
     if ip.version == 6 and (ip.ipv4_mapped or ip.sixtofour or ip.teredo or "%" in data["ip"]):
@@ -96,42 +130,25 @@ def transact(data, *, port=25, context=None, local_test=False):
         server.starttls(context=ctx)
         stage = "ehlo"
         reply = expect(server.ehlo(), [250])
-        # Treat only the first post-TLS greeting as an observation. The
-        # first token is the receiving host, never the caller. Never use a
-        # capability, an ambiguous list or our own EHLO name as evidence.
-        greeting = reply.split(b"\n", 1)[0].partition(b" ")[2]
-        candidates = re.findall(rb"\[(?:IPv6:)?([0-9a-f:.]+)\]|\((\d{1,3}(?:\.\d{1,3}){3})\)|(?<![\w.\[:])(\d{1,3}(?:\.\d{1,3}){3})(?=[,; \t]|$)", greeting, re.I)
-        try:
-            echoed = next(x for x in candidates[0] if x) if len(candidates) == 1 else None
-            observed = str(ipaddress.ip_address(echoed.decode("ascii"))) if echoed else None
-        except ValueError:
-            observed = None
         bound = ipaddress.ip_address(server.sock.getsockname()[0])
-        if not observed and not candidates and bound.version == 4 and bound.is_global and not bound.is_multicast:
-            observed = str(bound)
-        # A one-off diagnostic may already have verified one unique forward
-        # address for the reverse name through an independent TLS observation.
-        # Only accept that full client name if the destination greets it too.
-        ptr = data.get("verifiedPtr")
-        if not candidates and not observed and ptr and source and ptr != data["host"] and re.fullmatch(r"[a-z0-9.-]{1,253}", ptr):
-            expected = re.escape(ptr.encode("ascii"))
-            if re.fullmatch(rb"(?:hello|hi)\s+" + expected + rb"\.?(?:, (?:welcome|pleased to meet you))?\s*", greeting, re.I):
-                observed = source
-        if len(candidates) > 1 and "homeUntil" in data:
-            return outcome("blocked", "home-unknown")
+        if bind_ip and bound != ipaddress.ip_address(bind_ip):
+            return outcome("blocked", "source")
+        observed, evidence = source_evidence(reply, bound, data)
+        if evidence in ("invalid", "ambiguous") and "homeUntil" in data:
+            return dict(outcome("blocked", "home-unknown"), evidence=evidence)
         if "homeUntil" in data:
             # A changing public IP behind NAT must be corroborated before
             # MAIL FROM. No guess, address rotation or unverified downgrade.
             if time.time_ns()//1_000_000 >= data["homeUntil"]:
                 return outcome("deferred","home-expired")
             if not observed and server.sock.getsockname()[0] != source:
-                return outcome("blocked","home-unknown")
+                return dict(outcome("blocked","home-unknown"), evidence=evidence)
             if observed and observed != source:
                 return outcome("deferred","home-change")
         if observed and data.get("source") and observed != data["source"]:
             return dict(outcome("blocked", "source"), observed=observed)
         if data["action"] == "probe":
-            return dict(outcome("connected", "tls", 250), observed=observed, bound=str(bound))
+            return dict(outcome("connected", "tls", 250), observed=observed, bound=str(bound), evidence=evidence)
         wire = base64.b64decode(data["wire"], validate=True)
         cap = server.esmtp_features.get("size", "").strip()
         if len(wire) > 36000000 or (cap.isdigit() and 0 < int(cap) < len(wire)):
@@ -152,7 +169,7 @@ def transact(data, *, port=25, context=None, local_test=False):
         server.send(re.sub(br"(?m)^\.", b"..", wire) + b".\r\n")
         code, reply = server.getreply()
         expect((code, reply), [250])
-        accepted = outcome("accepted", stage, code, reply)
+        accepted = dict(outcome("accepted", stage, code, reply), evidence=evidence)
         try:
             server.sock.settimeout(2)
             server.quit()

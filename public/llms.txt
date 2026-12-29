@@ -1,5 +1,5 @@
-# Srebi 0.18
-Official release https://github.com/rozeta/srebi • Read INSTALL.md. Run node scripts/quickstart.mjs --json in verified source. A human pairs the browser and approves any external actions. The private maintenance API is reserved for that browser. Never schedule checks on the user’s behalf.
+# Srebi 0.19
+Official releases https://github.com/rozeta/srebi/releases/latest • Read INSTALL.md. Verify assets against SHA256SUMS from the same tag. For one-login Google Drive backup choose an official desktop build. Source installs use a private folder or the owner’s own Google project. The standalone srebi-recovery.zip includes the offline recovery tool and PRIVACY.md. The owner alone handles the recovery code and account consent. Run node scripts/quickstart.mjs --json in verified source. A human pairs the browser and approves any external actions. The private maintenance API is reserved for that browser. Never schedule checks on the user’s behalf.
 Srebi keeps the existing `postroom` MCP registration, tool names, DNS labels and storage paths for compatibility. Do not rename them during an upgrade.
 > User-operated personal mail. Web UI on loopback. No central SMTP relay. Node 22.13+, Python 3.10+. The user must control the domain and be permitted to send directly. Keep credentials local.
 
@@ -76,3 +76,6 @@ The local API descriptions below describe actions available in the signed UI. Ra
 - [HTTP API](/openapi.json)
 - [Operator guide](/docs/operator.txt)
 - [Installation guide](/#docs)
+
+Optional disaster recovery (desktop and local source)
+Read BACKUP.md before enabling any additional backup destination. Only after an explicit request, run npm run rescue and configure the selected folder or the user's own Google desktop client. Drive requests drive.file only. Never collect, show or upload recovery codes, OAuth credentials or private key files. The user handles consent and keeps their code on a separate device. npm run backup -- status prints aggregate results. A paired browser can pause and review backup status. EML exports are unverified plaintext. No restored mail grants login, domain or sending rights.

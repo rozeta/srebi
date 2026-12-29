@@ -17,7 +17,7 @@ import {domainName} from '../../core/mail-api.mjs';
 
 const stages={
   'manual-observer':'Cloudflare에서 발신 IPv4를 대조할 수 없어 전송 전에 중지했어요',
-  'manual-no-echo':'암호화 연결은 됐지만 상대 서버에서 발신 IP를 확인할 수 없어 전송 전에 멈췄어요',
+  'manual-no-echo':'암호화 연결은 성공했지만 발신 IP를 확정할 수 없어 전송 전에 멈췄어요. 주소와 본문은 전송하지 않았어요',
   'manual-probe':'상대 서버에서 암호화 연결 또는 현재 발신 IP를 확인할 수 없어요',
   'manual-expired':'발신 확인 시간 만료 · 다시 검토하세요',
   'manual-PTR':'현재 공인 IP의 역방향 DNS가 일치하지 않아요',
@@ -144,6 +144,8 @@ export function engine({db,root,dns=resolver,run=python,clock=Date.now,allow=tru
       try{
         const r=await run({action:'probe',host,...mx,source});
         const result={receiver,state:r.state,detail:explain(r),observed:r.observed||null};
+        if(r.state==='connected'&&['echo','interface','ptr','silent','invalid','ambiguous'].includes(r.evidence))
+          result.evidence=r.evidence;
         if(body.checkPtr===true&&r.state==='connected'){
           result.ptr=await probeIdentity(r.observed,body,dns);
           if(result.ptr.state==='unobserved')result.observed=null;

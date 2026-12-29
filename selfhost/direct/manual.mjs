@@ -127,7 +127,7 @@ export function manualSender({root,dns,run,clock,first,rows,exec,allow,smtpOnly,
   }
   if(['source','home-change'].includes(result.stage)||refused(result)||result.cleanupFailed)
    await stop(row.address,row.owner,cfg.revision);
-  const detail={'home-change':'source','home-expired':'manual-expired','home-unknown':'manual-probe'};
+  const detail={'home-change':'source','home-expired':'manual-expired','home-unknown':'manual-no-echo'};
   return {...result,temporary:result.state==='deferred'&&result.code>=400&&result.code<500,stage:detail[result.stage]||result.stage,state:result.state==='deferred'?'blocked':result.state};
  }
  return {list,configure,deliver};

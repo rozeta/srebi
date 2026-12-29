@@ -1,5 +1,5 @@
 """macOS release workstation. Build only from verified archives and the starter manifest."""
-import struct, json, os, plistlib, shutil, subprocess, sys, tempfile, zipfile, tarfile
+import hashlib, re, struct, json, os, plistlib, shutil, subprocess, sys, tempfile, zipfile, tarfile
 from pathlib import Path
 from fetch import here,root,runtime,pins,sha
 
@@ -38,6 +38,24 @@ def runtime_files(target,resources,archive):
         for f in inputs.namelist():
             if (app/f).read_bytes()!=inputs.read(f):
                 raise ValueError('Staging changed '+f)
+
+    # Desktop OAuth credentials only. Keep the client separate from the public source.
+    if os.environ.get('SREBI_DESKTOP_CLIENT_FILE'):
+        file=Path(os.environ['SREBI_DESKTOP_CLIENT_FILE'])
+        st=file.lstat()
+        if (not file.is_absolute() or file.is_symlink() or not file.is_file() or st.st_nlink!=1
+                or st.st_uid!=os.getuid() or st.st_mode&0o077 or st.st_size>16000 or file.resolve().is_relative_to(root)):
+            raise ValueError('Expected a private desktop client outside the source tree')
+        client=json.loads(file.read_text())['installed']
+        expected=(app/'selfhost/backup/desktop-client.sha256').read_text().strip()
+        identity=(client['project_id']+'\n'+client['client_id']).encode()
+        if (hashlib.sha256(identity).hexdigest()!=expected
+                or not re.fullmatch(r'[a-z0-9-]+\.apps\.googleusercontent\.com',client['client_id'])
+                or not re.fullmatch(r'[A-Za-z0-9_-]{5,256}',client['client_secret'])):
+            raise ValueError('Unexpected OAuth desktop client')
+        resource=resources/'srebi-desktop.json'
+        resource.write_text(json.dumps({'installed':{k:client[k] for k in ('client_id','client_secret','project_id')}}))
+        resource.chmod(0o644)
 
 def mac_icon(tmp,contents):
     dest=tmp/'Srebi.iconset'

@@ -44,17 +44,22 @@ export function directPanel({esc,api,btn,crumb,title,cRow,refresh,paint,toast,us
     if(!probe)return '';
     if(probe.state!=='connected')return '<p class="errorbox">연결을 확인하지 못했어요. '+esc(probe.detail)+'<br>이 결과만으로 통신사 차단 여부는 알 수 없어요.</p>';
     const ptr=probe.ptr||{},different=ptr.state==='different-ip';
+    const missingIP={
+      silent:'이 서버는 발신 IP를 회신하지 않았어요. 공유기 뒤에서는 이 연결의 공인 IP를 확정할 수 없어요. 메일 거절이나 회선 차단을 의미하지 않아요.',
+      ambiguous:'서버가 여러 주소를 회신해 발신 IP를 확정할 수 없어요.',
+      invalid:'서버가 회신한 주소를 확인할 수 없어요.'
+    };
     const note={
       confirmed:home?'역방향 DNS가 일치해요. 유동 IP 직접 발송 허용 여부는 통신사에서 확인하세요.':'기존 역방향 이름을 쓸 수 있어요. 직접 발송이 허용된 전용 고정 IP인지 확인하세요.',
       missing:'역방향 이름이 없어요. 통신사에 이 IP의 PTR 설정을 문의하세요.',
       unconfirmed:'역방향 이름에서 같은 IP를 확인하지 못했어요. 통신사에 DNS 설정을 문의하세요.',
       unknown:'DNS 응답을 확인하지 못했어요. 잠시 후 다시 검사하세요.',
       'different-ip':'입력한 IP와 상대 서버에 보인 IP가 달라요. 설정과 회선을 확인하세요.',
-      unobserved:'상대 서버 응답에서 공인 IP를 확인하지 못했어요. 통신사가 할당한 주소를 확인하세요.'
+      unobserved:missingIP[probe.evidence]||'상대 서버 응답에서 공인 IP를 확인하지 못했어요. 통신사가 할당한 주소를 확인하세요.'
     };
     const row=(label,value,ok)=>'<div class="directCheck"><strong>'+label+'</strong><span class="'+(ok?'yes':'info')+'">'+esc(value)+'</span></div>';
     return '<section class="lineResult"><h2>회선 검사 결과</h2>'+
-      row(esc(receiver),'암호화 연결 성공',true)+row('발신 IP',probe.observed||'미확인',!!probe.observed&&!different)+
+      row(esc(receiver),'암호화 연결 성공',true)+row(probe.evidence==='interface'?'기기 공인 IP':'발신 IP',probe.observed||'미확인',!!probe.observed&&!different)+
       row('PTR',ptr.name?ptr.name+' · IP 일치':ptr.state==='missing'?'없음':'미확인',ptr.state==='confirmed')+
       '<p>'+esc(note[ptr.state]||'역방향 DNS를 검사하지 않았어요.')+'</p>'+
       '<p class="hint">메일 수락과 받은편지함 도착 여부는 실제 발송 후 확인할 수 있어요.</p></section>';

@@ -2,11 +2,27 @@
 
 **Srebi 메일 설치해 줘. 공식 저장소 https://github.com/rozeta/srebi 의 INSTALL.md를 따라 기존 메일과 브라우저를 유지하고 로컬 앱부터 실행해 줘.**
 
+## GitHub에서 설치 방식 고르기 · Choose a build
+
+- **Google 로그인으로 백업하려면** [공식 데스크톱 설치 파일](https://github.com/rozeta/srebi/releases/tag/v0.19.0)을 고르세요. 앱 안에서 설정 → 메일함과 보안 → 자동 백업과 재해 복구를 엽니다. 사용자가 직접 기본 브라우저에서 계정과 Drive 파일 권한을 확인합니다. [데스크톱 가이드](desktop/README.md)
+- **소스 실행**은 아래 절차를 따릅니다. 개인 폴더와 본인의 Google 프로젝트를 지원합니다. 기존 소스 사용자는 설치형 앱으로 자동 이전되지 않습니다.
+- **복구만 필요하다면** 같은 릴리스에서 `srebi-recovery.zip`과 `SHA256SUMS`를 받으세요. [복구 절차](BACKUP.md)와 [개인정보처리방침](PRIVACY.md)은 ZIP에도 포함됩니다.
+
+Use GitHub Releases for all files. For shared Google sign-in choose the official desktop build for the user's OS and CPU. Preserve any existing browser installation. Leave account selection, authorization, recovery codes and initial pairing to the owner. Never submit data to an issues page or upload a key to an AI client. For a source install use the local setup below.
+
 ## Official release
 
 [Source ZIP](https://github.com/rozeta/srebi/releases/latest/download/srebi-source.zip) · [SHA256SUMS](https://github.com/rozeta/srebi/releases/latest/download/SHA256SUMS) · [Release notes and desktop builds](https://github.com/rozeta/srebi/releases/latest)
 
 Resolve the latest release once. Download its named assets from the same version. Compare the SHA-256 of the ZIP to the exact filename in SHA256SUMS using a local hashing tool. Stop on mismatch. This detects download corruption. For publisher authentication use an independently trusted copy of the digest or inspect the source. Desktop builds are experimental and lack a verified publisher signature. Respect operating system warnings. Use source when a platform blocks an installer.
+
+For each download, compare the hash with the entry for that exact file. For example, when the source ZIP and checksums are in the same directory, run the appropriate command and compare the output with the `srebi-source.zip` line.
+
+| Platform | Print SHA-256 |
+| --- | --- |
+| macOS | `shasum -a 256 srebi-source.zip` |
+| Linux | `sha256sum srebi-source.zip` |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\srebi-source.zip` |
 
 ## Default local setup
 

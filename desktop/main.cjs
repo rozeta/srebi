@@ -4,7 +4,7 @@ const {spawn}=require('node:child_process');
 const fs=require('node:fs');
 const {join,dirname,delimiter}=require('node:path');
 const {randomBytes}=require('node:crypto');
-const {port,origin,isLocal,mayLoad,ready,config}=require('./policy.cjs');
+const {port,origin,isLocal,mayLoad,mayDownload,ready,config}=require('./policy.cjs');
 const mac=process.platform==='darwin', win=process.platform==='win32';
 app.setName('Srebi');
 app.enableSandbox();
@@ -43,11 +43,16 @@ function linuxKey(){
 }
 function environment(){
  const env={HOME:home,PORT:String(port),POSTROOM_DATA:data,SREBI_DESKTOP:'1',SREBI_PYTHON:python,
+  SREBI_PACKAGED_OAUTH:join(process.resourcesPath,'srebi-desktop.json'),
   PATH:[dirname(node),dirname(python),...(win?[join(process.env.SystemRoot,'System32')]:['/usr/bin','/bin','/usr/sbin','/sbin','/usr/local/bin','/opt/homebrew/bin'])].join(delimiter)};
  for(const k of ['USERPROFILE','SystemRoot','LOCALAPPDATA','APPDATA','ProgramFiles','TMPDIR','TMP','TEMP','LANG','POSTROOM_CLAMSCAN']){
   if(process.env[k])env[k]=process.env[k];
  }
 
+ // Let xdg-open find the user's graphical session when launching Google consent.
+ if(!mac&&!win)for(const name of ['DISPLAY','WAYLAND_DISPLAY','XDG_RUNTIME_DIR','DBUS_SESSION_BUS_ADDRESS','XDG_CURRENT_DESKTOP','XAUTHORITY']){
+  if(process.env[name])env[name]=process.env[name];
+ }
  if(mac&&fs.existsSync('/etc/ssl/cert.pem'))env.SREBI_CA_FILE='/etc/ssl/cert.pem';
  return env;
 }
@@ -150,7 +155,7 @@ function createWindow(ticket){
  });
  ses.on('will-download',(event,item)=>{
   const url=item.getURL();
-  if(!url.startsWith('blob:'+origin+'/')&&url!==origin+'/downloads/srebi-starter.zip')event.preventDefault();
+  if(!mayDownload(url))event.preventDefault();
  });
  window=new BrowserWindow({
   width:1240,height:844,minWidth:375,minHeight:530,title:'Srebi',show:false,

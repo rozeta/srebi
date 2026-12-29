@@ -7,11 +7,13 @@ const group=(prefix,words,ext='')=>words.split(/\s+/).map(w=>prefix+w+ext);
 // Keep existing download links working without duplicating the ZIP in the hosted bundle.
 export const starterNames=['srebi-starter.zip','postroom-starter.zip'];
 export const webFiles=[
- 'public/desk/getting-started.js',
+ 'public/desk/getting-started.js','public/desk/rescue.js','public/desk/backup-ui.js',
  ...group('public/','index.html favicon.svg llms.txt openapi.json sw.js docs/inbox.txt docs/travel.txt docs/operator.txt desk/sky.jpg desk/style.css desk/workspace.css'),
  ...group('public/desk/','travel-pair peer library maintenance continuity ai-tools ai-panel ai-mail workspace mailbox block app attachments device direct filter lab native paths privacy receipt vault','.js')
 ];
 export const sourceFiles=[
+ 'BACKUP.md','PRIVACY.md','scripts/backup.mjs','scripts/link-drive.mjs','scripts/rescue-kit.mjs','test/backup.test.mjs',
+ ...group('selfhost/backup/','service.mjs targets.mjs google.mjs desktop-client.sha256 restore-cli.mjs restore-ui.js restore.html'),
  'selfhost/maintenance.mjs','test/maintenance.test.mjs',
  'scripts/quickstart.mjs','test/quickstart.test.mjs','INSTALL.md',
  '.github/workflows/verify.yml','CONTRIBUTING.md','PILOT.md','scripts/pilot.mjs','test/pilot.test.mjs',
@@ -57,6 +59,6 @@ export function projectFile(root,file,webOnly=false){
  if(!stat.isFile()||stat.size>12000000||stat.nlink!==1)throw Error('invalid asset');
  const bytes=readFileSync(p);
  if(file.endsWith('.whl')&&createHash('sha256').update(bytes).digest('hex')!=='2068a8b29c28e498eb1c1fe531c53ef8f9be323252cb42fb9b3d1d3190ea91c3')throw Error('unexpected document reader');
- if(/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----|\bpr1\.[A-Za-z0-9+/]{50,}/.test(bytes.toString()))throw Error('private material in '+file);
+ if(/(?:GOCSPX-|1\/\/)[\w-]{24,}|-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----|\bpr1\.[A-Za-z0-9+/]{50,}/.test(bytes.toString()))throw Error('private material in '+file);
  return bytes;
 }

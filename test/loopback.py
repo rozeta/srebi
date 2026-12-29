@@ -62,8 +62,12 @@ def serve():
                 ip = "192.0.2.33" if scenario=="drift" else task["mail"]["source"]
                 greetings = {"bare": "250 mx.test Hello "+ip+", welcome", "no-echo": "250 mx.test", "parentheses": "250 mx.test Hello ("+ip+")",
                              "ambiguous": "250 mx.test ["+ip+"] [192.0.2.33]"}
+                greetings.update({"port": "250 mx.test Hello ("+ip+":39271)",
+                                  "invalid": "250 mx.test Hello [999.0.0.1]",
+                                  "ptr": "250 mx.test Hello user.isp.test, welcome",
+                                  "capability": "250-mx.test\r\n250 SIZE 12345678"})
                 send(greetings.get(scenario, "250 mx.test at your service, ["+ip+"]"))
-                if scenario in ("drift","no-echo","expired") or task["mail"]["action"]=="probe":
+                if scenario in ("drift","no-echo","expired","invalid","ambiguous","capability") or task["mail"]["action"]=="probe":
                     # Fail if the client discloses a sender or recipient before stopping.
                     rest=f.readline()
                     assert not rest or rest.strip().lower()==b"quit"

@@ -13,8 +13,8 @@ VERSION = json.loads((ROOT / "package.json").read_text())["version"]
 if not re.fullmatch(r"\d+\.\d+\.\d+", VERSION):
     raise ValueError("Invalid version")
 OUTPUT = Path("outputs", "Srebi-" + VERSION + "-pilot")
-NAMES = ("srebi-source.zip", "mail-recovery.zip", "README.md", "PILOT.md", "SHA256SUMS")
-FORBIDDEN = re.compile(rb"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----|(?<![\w])pr1\.[A-Za-z0-9+/]{50,}|(?:ghp_|github_pat_|CLOUDFLARE_API_TOKEN=)[\w-]{24,}")
+NAMES = ("srebi-source.zip", "mail-recovery.zip", "srebi-recovery.zip", "README.md", "PILOT.md", "SHA256SUMS")
+FORBIDDEN = re.compile(rb"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----|(?<![\w])pr1\.[A-Za-z0-9+/]{50,}|(?:ghp_|github_pat_|CLOUDFLARE_API_TOKEN=|GOCSPX-|1//)[\w-]{24,}")
 
 
 def require(ok):
@@ -32,6 +32,7 @@ def unpack(path, dest, library=False):
             file = Path(name)
             require(not file.is_absolute() and "\\" not in name and ".." not in file.parts)
             require(not set(file.parts).intersection({"session", "outputs", "postroom-data", ".git", ".wrangler", ".openai", "node_modules"}))
+            require(file.name not in {"srebi-desktop.json","google-desktop.json"} and not file.name.startswith("client_secret"))
             require(not name.endswith((".sqlite", ".key", ".pem", ".eml", ".sealed", ".pr", ".env")))
             require((item.external_attr >> 16) & 0o170000 == 0o100000)
             expected = ROOT / ("lib/mail-recovery" if library and name != "LICENSE" else "") / file
@@ -43,6 +44,16 @@ def unpack(path, dest, library=False):
                 out.write(data)
             target.chmod((item.external_attr >> 16) & 0o777)
         print(path.name, len(z.namelist()), "verified files", flush=True)
+
+
+def verify_recovery(archive, folder):
+    names = {"Srebi-Recovery.html", "restore.mjs", "BACKUP.md", "PRIVACY.md", "LICENSE"}
+    with ZipFile(archive) as z:
+        require(z.testzip() is None and len(z.infolist()) == len(names) and set(z.namelist()) == names)
+        for name in names:
+            contents = z.read(name)
+            require(contents == (folder / name).read_bytes() and not FORBIDDEN.search(contents))
+    print(archive.name, len(names), "offline recovery files verified", flush=True)
 
 
 def main():
@@ -66,6 +77,8 @@ def main():
         run(library, "node", "--test", "recovery.test.mjs")
         run(source, "node", "scripts/onboard.mjs")
         run(source, "node", "--test", *sorted(str(p.relative_to(source)) for p in (source / "test").glob("*.test.mjs")))
+        run(source, "node", "scripts/rescue-kit.mjs")
+        verify_recovery(out / "srebi-recovery.zip", source / "outputs/Srebi-Recovery")
         run(source, "node", "scripts/build.mjs")
         run(source, "node", "scripts/release.mjs")
         for name in NAMES:
@@ -75,7 +88,7 @@ def main():
         for line in (out / "SHA256SUMS").read_text().splitlines():
             digest, name = line.split("  ")
             require(name in NAMES and hashlib.sha256((out / name).read_bytes()).hexdigest() == digest)
-        print("Both ZIPs, instructions, manifests and installer aliases are byte-identical.")
+        print("Three ZIPs, instructions, manifests and installer aliases are byte-identical.")
 
 
 if __name__ == "__main__":
